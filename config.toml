@@ -336,14 +336,14 @@ if ! command -v ufw >/dev/null 2>&1; then
   sudo rm -rf /etc/ufw
   export PATH="$PATH:/usr/sbin:/sbin"
   for cmd in iptables ip6tables; do
-    if command -v "$cmd" >/dev/null 2>&1 && sudo "$cmd" -S 2>/dev/null | grep -q 'ufw-'; then
+    if command -v "$cmd" >/dev/null 2>&1 && sudo "$cmd" -S 2>/dev/null | grep -Eq 'ufw6?-'; then
       for built in INPUT FORWARD OUTPUT; do
-        sudo "$cmd" -S "$built" 2>/dev/null | awk '/-j ufw-/ { sub(/^-A /, ""); print }' | while read -r rule; do
+        sudo "$cmd" -S "$built" 2>/dev/null | awk '/-j ufw6?-/ { sub(/^-A /, ""); print }' | while read -r rule; do
           sudo "$cmd" -D $rule 2>/dev/null || true
         done
       done
-      # Flush all ufw-* chains first so cross-chain references clear before deleting.
-      chains=$(sudo "$cmd" -S 2>/dev/null | awk '/^-N ufw-/ { print $2 }')
+      # Flush all ufw-* / ufw6-* chains first so cross-chain references clear before deleting.
+      chains=$(sudo "$cmd" -S 2>/dev/null | awk '/^-N ufw6?-/ { print $2 }')
       for chain in $chains; do
         sudo "$cmd" -F "$chain" 2>/dev/null || true
       done
