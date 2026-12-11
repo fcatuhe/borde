@@ -317,13 +317,17 @@ fi
 '''
 
 [tasks."setup:git-credential"]
-description = "Configure git to use gh for HTTPS GitHub credentials when gh is logged in"
+description = "Configure git to use the mise gh shim for HTTPS GitHub credentials when gh is logged in"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 GH="$HOME/.local/share/mise/shims/gh"
 if [ -x "$GH" ] && "$GH" auth status >/dev/null 2>&1; then
-  "$GH" auth setup-git
+  for host in https://github.com https://gist.github.com; do
+    git config --global --unset-all "credential.$host.helper" 2>/dev/null || true
+    git config --global --add "credential.$host.helper" ""
+    git config --global --add "credential.$host.helper" "!$GH auth git-credential"
+  done
 fi
 '''
 
