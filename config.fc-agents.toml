@@ -11,11 +11,6 @@ uv = "latest"
 [env]
 GOG_KEYRING_PASSWORD = ""
 
-# Lets francois run `tailscale serve` without sudo (e.g. patoumatic's `bin/dev --tailscale`).
-[tasks."setup:tailscale-operator"]
-description = "Grant current user tailscale operator permissions"
-run = "sudo tailscale set --operator=$USER"
-
 # badger's bin/ci runs `gh signoff` once its checks pass.
 [tasks."setup:gh-signoff"]
 description = "Install the basecamp/gh-signoff extension for gh"

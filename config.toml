@@ -290,6 +290,66 @@ if [ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null || true)" != "y
 fi
 '''
 
+[tasks."setup:sshd-allow-users"]
+description = "Restrict SSH login to the current admin user via sshd_config.d/10-allow-users.conf"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+desired="AllowUsers $USER"
+file="/etc/ssh/sshd_config.d/10-allow-users.conf"
+current=$(cat "$file" 2>/dev/null || true)
+if [ "$current" != "$desired" ]; then
+  printf '%s\n' "$desired" | sudo tee "$file" >/dev/null
+  sudo chmod 0644 "$file"
+  sudo sshd -t
+  sudo systemctl reload ssh
+fi
+'''
+
+[tasks."setup:tailscale-operator"]
+description = "Grant current user tailscale operator permissions"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if command -v tailscale >/dev/null 2>&1; then
+  sudo tailscale set --operator="$USER"
+fi
+'''
+
+[tasks."setup:git-credential"]
+description = "Configure git to use gh for HTTPS GitHub credentials when gh is logged in"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+GH="$HOME/.local/share/mise/shims/gh"
+if [ -x "$GH" ] && "$GH" auth status >/dev/null 2>&1; then
+  "$GH" auth setup-git
+fi
+'''
+
+[tasks."setup:paseo-hostnames"]
+description = "Allow Paseo daemon to accept this host's short and Tailscale MagicDNS hostnames"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+cfg="$HOME/.paseo/config.json"
+[ -f "$cfg" ] || exit 0
+short_host=$(hostname -s)
+ts_dns=$(tailscale status --json 2>/dev/null | jq -r '.Self.DNSName // empty | rtrimstr(".")' || true)
+if [ -n "$ts_dns" ] && [ "$ts_dns" != "$short_host" ]; then
+  desired=$(jq -nc --arg a "$short_host" --arg b "$ts_dns" '[$a, $b]')
+else
+  desired=$(jq -nc --arg a "$short_host" '[$a]')
+fi
+current=$(jq -c '.daemon.hostnames // null' "$cfg")
+if [ "$current" != "$desired" ]; then
+  tmp=$(mktemp)
+  jq --argjson h "$desired" '.daemon = ((.daemon // {}) + {hostnames: $h})' "$cfg" > "$tmp"
+  mv "$tmp" "$cfg"
+  chmod 0600 "$cfg"
+fi
+'''
+
 [tasks."setup:bash"]
 description = "Ensure ~/.local/bin and mise bash activation are configured in ~/.bashrc"
 run = '''

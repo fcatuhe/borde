@@ -48,5 +48,5 @@ mise bootstrap --update
   - `04:00 (+5m)` `dev.mise.mise-upgrade-daily.timer` — `mise self-update -y` + `mise upgrade -y`, then restart `dev.mise.paseo` if `daemonVersion != paseo --version`
 - **Swap (`zram`):** `zstd`, `min(100% RAM, 8 GiB)` across CAX11–CAX41 (`PERCENT=100` on ≤8 GiB, `SIZE=8192` on >8 GiB), `vm.swappiness=150`, `vm.page-cluster=0`, `tmp.mount` masked.
 - **Logs & metrics:** `journald` capped at `256M` / `1month`; `sysstat` sampling every 1 minute with 28-day retention (`sar`).
-- **Security:** relies on Hetzner Cloud firewall + Tailscale (no host `ufw` or `fail2ban`); login and Paseo shell stay on `bash`.
+- **Security & networking:** relies on Hetzner Cloud firewall + Tailscale (no host `ufw` or `fail2ban`), restricts SSH via `AllowUsers $USER`, grants `tailscale --operator=$USER`, configures `gh auth setup-git` when logged in, allows Paseo to accept both short and Tailscale MagicDNS hostnames in `daemon.hostnames`, and keeps login + Paseo on `bash`.
 - **CLI updates:** `AGY_CLI_DISABLE_AUTO_UPDATE=true` and `DISABLE_AUTOUPDATER=1` keep `mise` as the single owner of CLI upgrades; fast-moving agent CLIs bypass the 24h release-age delay via `minimum_release_age_excludes`.
