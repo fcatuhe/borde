@@ -5,7 +5,7 @@ Declarative `mise bootstrap` configuration for Debian 13 (trixie) arm64 agent VP
 ## Layout
 
 - `config.toml` — shared across every VPS (base packages, NodeSource 26, Tailscale, unattended-upgrades, zram, journald, sysstat, Paseo + daily mise upgrade units, shared CLI tools).
-- `config.<hostname>.toml` — per-host tools and setup tasks (`config.fc-agents.toml`, `config.azade-vps.toml`).
+- `config.<hostname>.toml` — per-host tools and setup tasks (`config.fc-vps.toml`, `config.azade-vps.toml`).
 - `miserc.local.toml` (git-ignored) — written by `--save-env` so each host remembers its `-E <hostname>` automatically.
 
 ## Bootstrap a VPS

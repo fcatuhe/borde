@@ -72,6 +72,14 @@ fingerprint = "6F71 F525 2828 41EE DAF8  51B4 2F59 B5F9 9B1B E0B4"
 [bootstrap.directories."/etc/systemd/system/apt-daily-upgrade.timer.d"]
 [bootstrap.directories."/etc/systemd/system/sysstat-collect.timer.d"]
 [bootstrap.directories."/etc/systemd/journald.conf.d"]
+[bootstrap.directories."/etc/cloud/cloud.cfg.d"]
+
+# Keep the configured hostname across Hetzner cloud-init reboots.
+[bootstrap.files."/etc/cloud/cloud.cfg.d/99-hostname.cfg"]
+content = """
+preserve_hostname: true
+manage_etc_hosts: false
+"""
 
 # Remove legacy / duplicate apt sources & keyrings before packages run so Signed-By never conflicts.
 [bootstrap.files."/etc/apt/sources.list.d/mise.sources"]

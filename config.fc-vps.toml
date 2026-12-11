@@ -1,4 +1,4 @@
-# Host-specific configuration for fc-agents (activated via `-E fc-agents --save-env`).
+# Host-specific configuration for fc-vps (activated via `-E fc-vps --save-env`).
 
 [tools]
 aws-cli = { version = "latest", symlink_bins = "true" }
