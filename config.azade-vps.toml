@@ -1,0 +1,4 @@
+# Host-specific configuration for azade-vps (activated via `-E azade-vps --save-env`).
+
+[tools]
+hey-cli = "latest"
