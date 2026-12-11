@@ -296,8 +296,13 @@ run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 touch "$HOME/.bashrc"
-grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' "$HOME/.bashrc" || \
-  printf '\nexport PATH="$HOME/.local/bin:$PATH"\n' >> "$HOME/.bashrc"
+if ! grep -qF 'export PATH="$HOME/.local/bin:$PATH"' "$HOME/.bashrc"; then
+  if grep -qF 'mise activate bash' "$HOME/.bashrc"; then
+    sed -i '/mise activate bash/i export PATH="$HOME/.local/bin:$PATH"' "$HOME/.bashrc"
+  else
+    printf '\nexport PATH="$HOME/.local/bin:$PATH"\n' >> "$HOME/.bashrc"
+  fi
+fi
 if ! grep -qF 'mise activate bash' "$HOME/.bashrc"; then
   printf 'eval "$(~/.local/bin/mise activate bash)"\n' >> "$HOME/.bashrc"
 fi
