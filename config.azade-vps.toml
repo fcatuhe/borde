@@ -2,3 +2,30 @@
 
 [tools]
 hey-cli = "latest"
+"npm:@bitwarden/cli" = "latest"
+
+[tasks."setup:bitwarden-creds"]
+description = "Initialize systemd-creds host key, user credstore directory, and BW_PASSWORD_CMD in ~/.paseo/env"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ ! -f /var/lib/systemd/credential.secret ]; then
+  sudo systemd-creds setup
+fi
+
+credstore="$HOME/.config/credstore.encrypted"
+install -d -m 0700 "$credstore"
+
+env_file="$HOME/.paseo/env"
+install -d -m 0700 "$HOME/.paseo"
+touch "$env_file"
+chmod 0600 "$env_file"
+
+if ! grep -q '^BW_PASSWORD_CMD=' "$env_file"; then
+  if [ -s "$env_file" ] && [ "$(tail -c1 "$env_file" | wc -l)" -eq 0 ]; then
+    printf '\n' >> "$env_file"
+  fi
+  printf 'BW_PASSWORD_CMD="systemd-creds decrypt --user --name=bw-master %s/bw-master.cred -"\n' "$credstore" >> "$env_file"
+fi
+'''
