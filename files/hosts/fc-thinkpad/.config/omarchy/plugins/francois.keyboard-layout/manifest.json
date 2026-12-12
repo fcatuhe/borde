@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "francois.keyboard-layout",
+  "name": "My Keyboard layout",
+  "version": "1.0.0",
+  "author": "Omarchy",
+  "description": "Current keyboard layout and input language, click cycles",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "KeyboardLayout.qml"
+  },
+  "barWidget": {
+    "displayName": "My Keyboard layout",
+    "description": "Current keyboard layout and input language, click cycles",
+    "category": "Compositor",
+    "defaultSection": "right",
+    "allowMultiple": false
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.keyboard-layout"
+  }
+}

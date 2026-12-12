@@ -1,11 +1,44 @@
 # Host-specific configuration for azade-vps (activated via `-E azade-vps --save-env`).
 
 [tools]
-hey-cli = "latest"
 "npm:@bitwarden/cli" = "latest"
 
+# Airial sandbox runtime (bubblewrap + rootless pasta loopback + subuid/subgid).
+[bootstrap.packages]
+"apt:bubblewrap" = "latest"
+"apt:passt" = "latest"
+"apt:uidmap" = "latest"
+
+[tasks."setup:authorized-keys"]
+description = "Ensure Azade and François public SSH keys are present in ~/.ssh/authorized_keys"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+install -d -m 0700 "$HOME/.ssh"
+touch "$HOME/.ssh/authorized_keys"
+chmod 0600 "$HOME/.ssh/authorized_keys"
+for key in \
+  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGGqaD1zfFVs4QOCh5wOtrgFp6ZRjieY+Z6Xj5ZpCWuV azade" \
+  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMFiyh9/RtbSNMcP/6c/kWrJiZEY0UifmbairZxnvrDC francois"
+do
+  grep -qxF "$key" "$HOME/.ssh/authorized_keys" || printf '%s\n' "$key" >> "$HOME/.ssh/authorized_keys"
+done
+'''
+
+[tasks."setup:git"]
+description = "Configure minimal signed git identity for Azade (works with Airial blind SSH agent)"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+git config --global user.name "Azade 🐐"
+git config --global user.email "azade@hey.com"
+git config --global gpg.format ssh
+git config --global user.signingkey "key::ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMqARSAhQY7JKLIkm29eJZuAuLU+eVKAlOE8qmLQMHCa"
+git config --global commit.gpgsign true
+'''
+
 [tasks."setup:bitwarden-creds"]
-description = "Configure Bitwarden EU server, systemd-creds credstore, and BW_PASSWORD_CMD in ~/.paseo/env"
+description = "Configure Bitwarden EU server, systemd-creds credstore, and Paseo LoadCredentialEncrypted drop-in"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
@@ -22,15 +55,22 @@ fi
 credstore="$HOME/.config/credstore.encrypted"
 install -d -m 0700 "$credstore"
 
-env_file="$HOME/.paseo/env"
-install -d -m 0700 "$HOME/.paseo"
-touch "$env_file"
-chmod 0600 "$env_file"
+cred_file="$credstore/bw-master.cred"
+dropin_dir="$HOME/.config/systemd/user/dev.mise.paseo.service.d"
+dropin_file="$dropin_dir/bitwarden.conf"
 
-if ! grep -q '^BW_PASSWORD_CMD=' "$env_file"; then
-  if [ -s "$env_file" ] && [ "$(tail -c1 "$env_file" | wc -l)" -eq 0 ]; then
-    printf '\n' >> "$env_file"
+if [ -f "$cred_file" ]; then
+  desired=$(cat <<'EOF'
+# Managed by borde: decrypts bw-master into $CREDENTIALS_DIRECTORY/bw-master in non-swappable RAM.
+[Service]
+LoadCredentialEncrypted=bw-master:%h/.config/credstore.encrypted/bw-master.cred
+EOF
+)
+  install -d -m 0755 "$dropin_dir"
+  current=$(cat "$dropin_file" 2>/dev/null || true)
+  if [ "$current" != "$desired" ]; then
+    printf '%s\n' "$desired" > "$dropin_file"
+    systemctl --user daemon-reload
   fi
-  printf 'BW_PASSWORD_CMD="systemd-creds decrypt --user --name=bw-master %s/bw-master.cred -"\n' "$credstore" >> "$env_file"
 fi
 '''

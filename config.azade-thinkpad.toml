@@ -1,0 +1,46 @@
+# Host-specific configuration for azade-thinkpad (Omarchy Arch Linux, plain bash).
+# Activated via `-E azade-thinkpad --save-env` (expands workstation + omarchy + azade-thinkpad).
+
+[dotfiles]
+"~/.agent-browser/config.json" = { source = "files/hosts/azade-thinkpad/.agent-browser/config.json" }
+"~/.config/brave-origin-flags.conf" = { source = "files/hosts/azade-thinkpad/.config/brave-origin-flags.conf" }
+"~/.config/git/allowed_signers" = { source = "files/hosts/azade-thinkpad/.config/git/allowed_signers" }
+"~/.config/git/config" = { source = "files/hosts/azade-thinkpad/.config/git/config" }
+"~/.config/hypr/hyprland.lua" = { source = "files/hosts/azade-thinkpad/.config/hypr/hyprland.lua" }
+"~/.config/hypr/looknfeel.lua" = { source = "files/hosts/azade-thinkpad/.config/hypr/looknfeel.lua" }
+
+[tasks."brave-origin:apply"]
+description = "Merge Brave Origin privacy, blank NTP, and RAM settings into Brave-Origin-Azade (close Brave first)"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+profile="$HOME/.config/BraveSoftware/Brave-Origin-Azade"
+if pgrep -x brave >/dev/null 2>&1; then
+  echo "✗ Close Brave Origin before running brave-origin:apply" >&2
+  exit 1
+fi
+mkdir -p "$profile/Default"
+PROFILE="$profile" SRC="${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/hosts/azade-thinkpad/brave-origin" node <<'JS'
+const fs = require("fs")
+const { PROFILE, SRC } = process.env
+const merge = (t, s) => {
+  for (const [k, v] of Object.entries(s)) {
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      if (!t[k] || typeof t[k] !== "object" || Array.isArray(t[k])) t[k] = {}
+      merge(t[k], v)
+    } else {
+      t[k] = v
+    }
+  }
+  return t
+}
+const apply = (target, patchFile) => {
+  const cur = fs.existsSync(target) ? JSON.parse(fs.readFileSync(target, "utf8")) : {}
+  const patch = JSON.parse(fs.readFileSync(patchFile, "utf8"))
+  fs.writeFileSync(target, JSON.stringify(merge(cur, patch)))
+  console.log("✓ Updated", target)
+}
+apply(`${PROFILE}/Default/Preferences`, `${SRC}/preferences.json`)
+apply(`${PROFILE}/Local State`, `${SRC}/local-state.json`)
+JS
+'''

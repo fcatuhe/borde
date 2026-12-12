@@ -1,0 +1,27 @@
+root = true
+if_missing = "error"
+env = "exec"
+
+[providers.bitwarden]
+type = "bitwarden"
+
+[secrets]
+PATOUMATIC_SERVER_IP = { provider = "bitwarden", value = "dotfiles-repository/PATOUMATIC_SERVER_IP" }
+PATOUMATIC_SERVER_USER = { provider = "bitwarden", value = "dotfiles-repository/PATOUMATIC_SERVER_USER" }
+CROOZ_SERVER_IP = { provider = "bitwarden", value = "dotfiles-repository/CROOZ_SERVER_IP" }
+CROOZ_SERVER_USER = { provider = "bitwarden", value = "dotfiles-repository/CROOZ_SERVER_USER" }
+BADGER_SERVER_IP = { provider = "bitwarden", value = "dotfiles-repository/BADGER_SERVER_IP" }
+BADGER_SERVER_USER = { provider = "bitwarden", value = "dotfiles-repository/BADGER_SERVER_USER" }
+FLYZILLA_SERVER_IP = { provider = "bitwarden", value = "dotfiles-repository/FLYZILLA_SERVER_IP" }
+FLYZILLA_SERVER_USER = { provider = "bitwarden", value = "dotfiles-repository/FLYZILLA_SERVER_USER" }
+DS215J_SERVER_USER = { provider = "bitwarden", value = "dotfiles-repository/DS215J_SERVER_USER" }
+SCALEWAY_ACCESS_KEY = { provider = "bitwarden", value = "dotfiles-repository/SCALEWAY_ACCESS_KEY" }
+SCALEWAY_SECRET_KEY = { provider = "bitwarden", value = "dotfiles-repository/SCALEWAY_SECRET_KEY" }
+SCALEWAY_ORGANIZATION_ID = { provider = "bitwarden", value = "dotfiles-repository/SCALEWAY_ORGANIZATION_ID" }
+SCALEWAY_PROJECT_ID = { provider = "bitwarden", value = "dotfiles-repository/SCALEWAY_PROJECT_ID" }
+RIDECELL_AWS_SSO_START_URL = { provider = "bitwarden", value = "dotfiles-repository/RIDECELL_AWS_SSO_START_URL" }
+RIDECELL_AWS_SSO_ACCOUNT_ID = { provider = "bitwarden", value = "dotfiles-repository/RIDECELL_AWS_SSO_ACCOUNT_ID" }
+PATOUMATIC_RAILS_DEVELOPMENT_KEY = { provider = "bitwarden", value = "patoumatic-repository/RAILS_DEVELOPMENT_KEY" }
+CROOZ_RAILS_DEVELOPMENT_KEY = { provider = "bitwarden", value = "crooz-repository/RAILS_DEVELOPMENT_KEY" }
+SKYBLIP_RAILS_DEVELOPMENT_KEY = { provider = "bitwarden", value = "skyblip-repository/RAILS_DEVELOPMENT_KEY" }
+VPS_ANSIBLE_INVENTORY = { provider = "bitwarden", value = "vps-ansible-repository/INVENTORY" }

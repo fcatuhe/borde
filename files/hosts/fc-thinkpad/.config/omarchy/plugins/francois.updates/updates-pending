@@ -1,0 +1,18 @@
+#!/bin/bash
+
+set -euo pipefail
+
+readonly offline=75
+
+[[ $(nmcli networking connectivity) == full ]] || exit $offline
+
+pacman=$({ checkupdates --nocolor || (($? == 2)); } | awk '$1 != "omarchy" && $1 != "omarchy-dev"' | wc -l)
+
+# INFO: fc 01oct26 yay -Qua exits 1 when nothing is pending, so an error with no output passes too
+aur=$({ yay -Qua || (($? == 1)); } | wc -l)
+
+mise=$(cd ~ && MISE_MINIMUM_RELEASE_AGE=0 mise outdated --json | jq '[.[] | select(.current != null)] | length')
+
+firmware=$(fwupdmgr get-updates --json --no-unreported-check --no-metadata-check | jq '.Devices | length')
+
+printf '{"pac":%d,"aur":%d,"mise":%d,"fw":%d}\n' "$pacman" "$aur" "$mise" "$firmware"

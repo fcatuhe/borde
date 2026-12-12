@@ -1,0 +1,400 @@
+# Shared role configuration for Debian 13 (trixie) arm64 agent VPSes (Hetzner CAX11-CAX41).
+
+[tools]
+"npm:@getpaseo/cli" = "latest"
+
+# --- Apt repositories (added before packages) ---
+
+[bootstrap.apt.sources.tailscale]
+uris = "https://pkgs.tailscale.com/stable/debian"
+key = "https://pkgs.tailscale.com/stable/debian/trixie.noarmor.gpg"
+fingerprint = "2596 A99E AAB3 3821 893C  0A79 458C A832 957F 5868"
+
+[bootstrap.apt.sources.nodesource]
+uris = "https://deb.nodesource.com/node_26.x"
+suites = "nodistro"
+key = "https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key"
+fingerprint = "6F71 F525 2828 41EE DAF8  51B4 2F59 B5F9 9B1B E0B4"
+
+# --- Base OS packages ---
+
+[bootstrap.packages]
+"apt:build-essential" = "latest"
+"apt:ca-certificates" = "latest"
+"apt:curl" = "latest"
+"apt:git" = "latest"
+"apt:gnupg" = "latest"
+"apt:jq" = "latest"
+"apt:libffi-dev" = "latest"
+"apt:libreadline-dev" = "latest"
+"apt:libssl-dev" = "latest"
+"apt:libyaml-dev" = "latest"
+"apt:needrestart" = "latest"
+"apt:nodejs" = "latest"
+"apt:rsync" = "latest"
+"apt:sysstat" = "latest"
+"apt:tailscale" = "latest"
+"apt:unattended-upgrades" = "latest"
+"apt:unzip" = "latest"
+"apt:zlib1g-dev" = "latest"
+"apt:zram-tools" = "latest"
+"apt:zstd" = "latest"
+
+# --- System directories & files ---
+
+[bootstrap.directories."/etc/systemd/system/apt-daily.timer.d"]
+[bootstrap.directories."/etc/systemd/system/apt-daily-upgrade.timer.d"]
+[bootstrap.directories."/etc/systemd/system/sysstat-collect.timer.d"]
+[bootstrap.directories."/etc/systemd/journald.conf.d"]
+[bootstrap.directories."/etc/cloud/cloud.cfg.d"]
+
+# Keep the configured hostname across Hetzner cloud-init reboots.
+[bootstrap.files."/etc/cloud/cloud.cfg.d/99-hostname.cfg"]
+content = """
+preserve_hostname: true
+manage_etc_hosts: false
+"""
+
+# Remove legacy / duplicate apt sources & keyrings before packages run so Signed-By never conflicts.
+[bootstrap.files."/etc/apt/sources.list.d/mise.sources"]
+state = "absent"
+phase = "pre-packages"
+
+[bootstrap.files."/etc/apt/sources.list.d/nodesource.sources"]
+state = "absent"
+phase = "pre-packages"
+
+[bootstrap.files."/etc/apt/keyrings/mise-archive-keyring.asc"]
+state = "absent"
+phase = "pre-packages"
+
+[bootstrap.files."/usr/share/keyrings/nodesource.gpg"]
+state = "absent"
+phase = "pre-packages"
+
+[bootstrap.files."/etc/apt/apt.conf.d/51unattended-upgrades-origins"]
+state = "absent"
+
+[bootstrap.files."/etc/systemd/system/apt-daily-upgrade.timer.d/time.conf"]
+state = "absent"
+
+[bootstrap.files."/etc/systemd/journald.conf.d/99-vps-bootstrap.conf"]
+state = "absent"
+
+[bootstrap.files."/etc/apt/apt.conf.d/20auto-upgrades"]
+content = """
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+"""
+
+# Upgrade Tailscale & NodeSource with Debian, remove unused kernels/deps, and reboot in the 03:30 window.
+[bootstrap.files."/etc/apt/apt.conf.d/51unattended-upgrades-local"]
+content = """
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Tailscale";
+    "site=deb.nodesource.com";
+};
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
+Unattended-Upgrade::Automatic-Reboot-Time "now";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+"""
+
+# 03:00 Paris (+5m): refresh apt package lists before upgrades.
+[bootstrap.files."/etc/systemd/system/apt-daily.timer.d/override.conf"]
+content = """
+[Timer]
+OnCalendar=
+OnCalendar=*-*-* 03:00:00 Europe/Paris
+RandomizedDelaySec=5m
+"""
+notify = ["apt-daily.timer"]
+
+# 03:30 Paris (+5m): run unattended-upgrades (and reboot if needed) before 04:00 mise-upgrade.
+[bootstrap.files."/etc/systemd/system/apt-daily-upgrade.timer.d/override.conf"]
+content = """
+[Timer]
+OnCalendar=
+OnCalendar=*-*-* 03:30:00 Europe/Paris
+RandomizedDelaySec=5m
+"""
+notify = ["apt-daily-upgrade.timer"]
+
+# Tuning for zram-only swap on Linux 6.12+: prefer compressed RAM over evicting page cache, no readahead.
+[bootstrap.files."/etc/sysctl.d/99-zram.conf"]
+content = """
+vm.swappiness = 150
+vm.page-cluster = 0
+"""
+
+# Uniform journal cap across CAX11 (40G) through CAX41 (320G).
+[bootstrap.files."/etc/systemd/journald.conf.d/99-borde.conf"]
+content = """
+[Journal]
+SystemMaxUse=256M
+MaxRetentionSec=1month
+"""
+
+# Keeps 28 days of system activity (read with `sar`) to size servers from actual RAM/CPU/stall history.
+[bootstrap.files."/etc/sysstat/sysstat"]
+content = """
+HISTORY=28
+COMPRESSAFTER=10
+SADC_OPTIONS="-S DISK"
+SA_DIR=/var/log/sysstat
+ZIP="xz"
+DELAY_RANGE=0
+UMASK=0022
+"""
+
+# Sample every minute instead of every 10 so short peaks show cleanly.
+[bootstrap.files."/etc/systemd/system/sysstat-collect.timer.d/every-minute.conf"]
+content = """
+[Timer]
+OnCalendar=
+OnCalendar=*:*:00
+AccuracySec=1s
+"""
+notify = ["sysstat-collect.timer"]
+
+# --- System services ---
+
+[bootstrap.services.sysstat]
+enabled = true
+
+[bootstrap.services."sysstat-collect.timer"]
+on_change = "restart"
+
+[bootstrap.services."apt-daily.timer"]
+on_change = "restart"
+
+[bootstrap.services."apt-daily-upgrade.timer"]
+on_change = "restart"
+
+[bootstrap.services.zramswap]
+enabled = true
+
+# --- User systemd units (managed under ~/.config/systemd/user/dev.mise.*) ---
+
+[bootstrap.linux.systemd.units.paseo]
+description = "Paseo daemon"
+after = ["network-online.target"]
+wants = ["network-online.target"]
+exec_start = "%h/.local/share/mise/shims/paseo daemon run"
+restart = "always"
+restart_sec = "3"
+environment = { PATH = "%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin", SHELL = "/bin/bash" }
+
+# Upgrades mise itself and global tools at 04:00 Paris (+5m), then restarts Paseo if the running daemon lags behind.
+[bootstrap.linux.systemd.units.mise-upgrade]
+description = "Upgrade mise and global mise tools"
+type = "oneshot"
+after = ["network-online.target"]
+wants = ["network-online.target"]
+exec_start = "/bin/sh -c '%h/.local/bin/mise self-update -y || true; %h/.local/bin/mise upgrade -y'"
+exec_start_post = ["/bin/sh -c 'test \"$$(%h/.local/share/mise/shims/paseo daemon status --json | jq -r .daemonVersion)\" = \"$$(%h/.local/share/mise/shims/paseo --version)\" || systemctl --user restart dev.mise.paseo'"]
+start = false
+wanted_by = []
+
+[bootstrap.linux.systemd.units.mise-upgrade-daily]
+description = "Upgrade mise and global mise tools daily"
+on_calendar = "*-*-* 04:00:00 Europe/Paris"
+randomized_delay_sec = "5m"
+persistent = true
+unit = "mise-upgrade"
+
+# --- VPS setup tasks ---
+
+[tasks."setup:zram"]
+description = "Configure zram swap as min(100% RAM, 8 GiB) and reload sysctl"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+
+ram_mib=$(awk '/^MemTotal:/ { printf "%d", $2 / 1024 }' /proc/meminfo)
+if [ "$ram_mib" -le 8192 ]; then
+  desired=$(cat <<'EOF'
+# Managed by borde: min(100% RAM, 8 GiB)
+ALGO=zstd
+PERCENT=100
+EOF
+)
+else
+  desired=$(cat <<'EOF'
+# Managed by borde: min(100% RAM, 8 GiB)
+ALGO=zstd
+SIZE=8192
+EOF
+)
+fi
+
+current=$(cat /etc/default/zramswap 2>/dev/null || true)
+if [ "$current" != "$desired" ]; then
+  printf '%s\n' "$desired" | sudo tee /etc/default/zramswap >/dev/null
+  sudo systemctl restart zramswap
+fi
+
+swappiness=$(cat /proc/sys/vm/swappiness)
+page_cluster=$(cat /proc/sys/vm/page-cluster)
+if [ "$swappiness" != "150" ] || [ "$page_cluster" != "0" ]; then
+  sudo sysctl --system >/dev/null
+fi
+'''
+
+[tasks."setup:tmp-mount"]
+description = "Mask tmp.mount so /tmp uses the root filesystem instead of tmpfs"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if [ "$(systemctl is-enabled tmp.mount 2>/dev/null || true)" != "masked" ]; then
+  sudo systemctl mask tmp.mount
+fi
+'''
+
+[tasks."setup:journald"]
+description = "Reload systemd-journald so the drop-in cap takes effect"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+sudo systemctl restart systemd-journald
+'''
+
+[tasks."setup:linger"]
+description = "Enable systemd user lingering so user timers and Paseo run without a login session"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if [ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null || true)" != "yes" ]; then
+  sudo loginctl enable-linger "$USER"
+fi
+'''
+
+[tasks."setup:sshd-allow-users"]
+description = "Restrict SSH login to the current admin user via sshd_config.d/10-allow-users.conf"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+desired="AllowUsers $USER"
+file="/etc/ssh/sshd_config.d/10-allow-users.conf"
+current=$(cat "$file" 2>/dev/null || true)
+if [ "$current" != "$desired" ]; then
+  printf '%s\n' "$desired" | sudo tee "$file" >/dev/null
+  sudo chmod 0644 "$file"
+  sudo sshd -t
+  sudo systemctl reload ssh
+fi
+'''
+
+[tasks."setup:tailscale-operator"]
+description = "Grant current user tailscale operator permissions"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if command -v tailscale >/dev/null 2>&1; then
+  sudo tailscale set --operator="$USER"
+fi
+'''
+
+[tasks."setup:paseo-tailscale"]
+description = "Configure Paseo daemon.listen and daemon.hostnames from the live Tailscale IP and MagicDNS name"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+cfg="$HOME/.paseo/config.json"
+[ -f "$cfg" ] || exit 0
+short_host=$(hostname -s)
+ts_ip=$(tailscale ip -4 2>/dev/null | head -n1 || true)
+ts_dns=$(tailscale status --json 2>/dev/null | jq -r '.Self.DNSName // empty | rtrimstr(".")' || true)
+
+if [ -n "$ts_dns" ] && [ "$ts_dns" != "$short_host" ]; then
+  desired_hosts=$(jq -nc --arg a "$short_host" --arg b "$ts_dns" '[$a, $b]')
+else
+  desired_hosts=$(jq -nc --arg a "$short_host" '[$a]')
+fi
+
+if [ -n "$ts_ip" ]; then
+  desired_listen="127.0.0.1:6767,${ts_ip}:6767"
+else
+  desired_listen=$(jq -r '.daemon.listen // "127.0.0.1:6767"' "$cfg")
+fi
+
+cur_hosts=$(jq -c '.daemon.hostnames // null' "$cfg")
+cur_listen=$(jq -r '.daemon.listen // ""' "$cfg")
+if [ "$cur_hosts" != "$desired_hosts" ] || [ "$cur_listen" != "$desired_listen" ]; then
+  tmp=$(mktemp)
+  jq --argjson h "$desired_hosts" --arg l "$desired_listen" \
+    '.daemon = ((.daemon // {}) + {hostnames: $h, listen: $l})' "$cfg" > "$tmp"
+  mv "$tmp" "$cfg"
+  chmod 0600 "$cfg"
+fi
+'''
+
+[tasks."setup:bash"]
+description = "Ensure ~/.local/bin and mise bash activation are configured in ~/.bashrc"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+touch "$HOME/.bashrc"
+if ! grep -qF 'export PATH="$HOME/.local/bin:$PATH"' "$HOME/.bashrc"; then
+  if grep -qF 'mise activate bash' "$HOME/.bashrc"; then
+    sed -i '/mise activate bash/i export PATH="$HOME/.local/bin:$PATH"' "$HOME/.bashrc"
+  else
+    printf '\nexport PATH="$HOME/.local/bin:$PATH"\n' >> "$HOME/.bashrc"
+  fi
+fi
+if ! grep -qF 'mise activate bash' "$HOME/.bashrc"; then
+  printf 'eval "$(~/.local/bin/mise activate bash)"\n' >> "$HOME/.bashrc"
+fi
+'''
+
+[tasks."setup:cleanup"]
+description = "Remove unwanted packages (ufw, fail2ban, zsh, duf, apt-transport-https, apt mise) and stale ufw chains"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+
+pkgs=()
+for p in ufw fail2ban zsh zsh-autosuggestions zsh-syntax-highlighting tailscale-archive-keyring gh btop gdu duf apt-transport-https; do
+  if dpkg-query -W -f='${Status}\n' "$p" 2>/dev/null | grep -q "install ok installed"; then
+    pkgs+=("$p")
+  fi
+done
+
+# Only purge apt's mise once the standalone binary exists in ~/.local/bin/mise.
+if [ -x "$HOME/.local/bin/mise" ] && dpkg-query -W -f='${Status}\n' mise 2>/dev/null | grep -q "install ok installed"; then
+  pkgs+=(mise)
+fi
+
+if [ -n "${pkgs[*]:-}" ]; then
+  sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y "${pkgs[@]}"
+  sudo DEBIAN_FRONTEND=noninteractive apt-get autoremove -y
+fi
+
+# Clean up leftover zsh dotfiles once zsh is removed.
+if ! command -v zsh >/dev/null 2>&1; then
+  rm -rf "$HOME/.oh-my-zsh" "$HOME/.zshrc" "$HOME/.zsh_history" "$HOME"/.zcompdump*
+fi
+
+# Clean up orphaned /etc/ufw and leftover ufw-* iptables chains when ufw is not installed.
+if ! command -v ufw >/dev/null 2>&1; then
+  sudo rm -rf /etc/ufw
+  export PATH="$PATH:/usr/sbin:/sbin"
+  for cmd in iptables ip6tables; do
+    if command -v "$cmd" >/dev/null 2>&1 && sudo "$cmd" -S 2>/dev/null | grep -Eq 'ufw6?-'; then
+      for built in INPUT FORWARD OUTPUT; do
+        sudo "$cmd" -S "$built" 2>/dev/null | awk '/-j ufw6?-/ { sub(/^-A /, ""); print }' | while read -r rule; do
+          sudo "$cmd" -D $rule 2>/dev/null || true
+        done
+      done
+      chains=$(sudo "$cmd" -S 2>/dev/null | awk '/^-N ufw6?-/ { print $2 }')
+      for chain in $chains; do
+        sudo "$cmd" -F "$chain" 2>/dev/null || true
+      done
+      for chain in $chains; do
+        sudo "$cmd" -X "$chain" 2>/dev/null || true
+      done
+    fi
+  done
+fi
+'''

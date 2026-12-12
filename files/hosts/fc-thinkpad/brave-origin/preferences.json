@@ -1,0 +1,14 @@
+{
+  "brave": {
+    "enable_window_closing_confirm": false,
+    "tabs": {
+      "vertical_tabs_enabled": true
+    },
+    "new_tab_page": {
+      "shows_options": 2
+    },
+    "history": {
+      "retention_days": 30
+    }
+  }
+}

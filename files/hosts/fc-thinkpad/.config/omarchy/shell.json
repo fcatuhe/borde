@@ -1,0 +1,109 @@
+{
+  "bar": {
+    "layout": {
+      "center": [
+        {
+          "id": "omarchy.clock",
+          "format": "ddd d MMM HH:mm",
+          "formatAlt": "d MMMM 'W'ww yyyy",
+          "verticalFormat": "HH\n—\nmm"
+        }
+      ],
+      "left": [
+        {
+          "id": "omarchy.menu"
+        },
+        {
+          "id": "omarchy.workspaces"
+        }
+      ],
+      "right": [
+        {
+          "id": "omarchy.tray"
+        },
+        {
+          "id": "omarchy.tailscale"
+        },
+        {
+          "id": "io.github.x3me.nexthop"
+        },
+        {
+          "id": "omarchy.network"
+        },
+        {
+          "id": "omarchy.bluetooth"
+        },
+        {
+          "id": "omarchy.audio"
+        },
+        {
+          "id": "omarchy.monitor"
+        },
+        {
+          "id": "omarchy.power",
+          "showPercentage": true
+        }
+      ],
+      "centerBegin": [
+        {
+          "id": "omarchy.indicators"
+        }
+      ],
+      "centerEnd": [
+        {
+          "id": "omarchy.elsewhen",
+          "cities": [
+            {
+              "name": "San Francisco",
+              "zone": "America/Los_Angeles",
+              "lat": 37.77493,
+              "lon": -122.41942,
+              "region": "California, US"
+            },
+            {
+              "name": "Bordeaux",
+              "zone": "Europe/Paris",
+              "lat": 44.84124,
+              "lon": -0.58046,
+              "region": "New Aquitaine, FR"
+            },
+            {
+              "name": "Pune",
+              "zone": "Asia/Kolkata",
+              "lat": 18.51957,
+              "lon": 73.85535,
+              "region": "Maharashtra, IN"
+            }
+          ],
+          "here": {
+            "name": "Bordeaux",
+            "zone": "Europe/Paris",
+            "lat": 44.84124,
+            "lon": -0.58046,
+            "region": "New Aquitaine, FR"
+          }
+        },
+        {
+          "id": "francois.keyboard-layout"
+        },
+        {
+          "id": "omarchy.weather"
+        },
+        {
+          "id": "omarchy.system-update"
+        },
+        {
+          "id": "francois.updates"
+        }
+      ]
+    },
+    "position": "top",
+    "transparent": false
+  },
+  "idle": {
+    "lock": 300,
+    "screensaver": 150
+  },
+  "plugins": [],
+  "version": 1
+}

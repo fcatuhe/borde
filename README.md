@@ -1,29 +1,24 @@
-# vps-bootstrap
+# borde
 
-Declarative `mise bootstrap` configuration for Debian 13 (trixie) arm64 agent VPSes across Hetzner CAX11–CAX41.
+Declarative `mise bootstrap` configuration for all machines (`vps` + `workstation` across Debian 13 arm64, Omarchy Arch Linux, and macOS). Pairs with [estive](https://github.com/fcatuhe/estive) for Paseo plugins and shared agent skills.
 
-## Layout
+## Bootstrap any machine
 
-- `config.toml` — shared across every VPS (base packages, NodeSource 26, Tailscale, unattended-upgrades, zram, journald, sysstat, Paseo + daily mise upgrade units, shared CLI tools).
-- `config.<hostname>.toml` — per-host tools and setup tasks (`config.fc-vps.toml`, `config.azade-vps.toml`).
-- `miserc.local.toml` (git-ignored) — written by `--save-env` so each host remembers its `-E <hostname>` automatically.
-
-## Bootstrap a VPS
-
-Install standalone `mise` first:
+Install standalone `mise` first (if not already present):
 
 ```bash
 curl https://mise.run | sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-Then link `~/.config/mise` to this repository and bootstrap for the host:
+Then bootstrap with the exact same command on every host (`miserc.toml` maps each hostname to its role + OS + host layers):
 
 ```bash
 mise bootstrap \
-  --from https://github.com/fcatuhe/vps-bootstrap.git \
+  --from https://github.com/fcatuhe/borde.git \
+  --from-dir ~/repos/borde \
   --config-dir . \
-  -E "$(hostname)" \
+  -E "$(hostname -s)" \
   --save-env
 ```
 
@@ -40,13 +35,28 @@ Re-apply after pushing changes:
 mise bootstrap --update
 ```
 
-## Conventions & Rules
+## Layout
 
-- **Upgrades (Europe/Paris):**
-  - `03:00 (+5m)` `apt-daily.timer` — refresh package lists
-  - `03:30 (+5m)` `apt-daily-upgrade.timer` — `unattended-upgrades` (Debian + Tailscale + NodeSource), auto-clean unused kernels/deps, auto-reboot `now` (with users) if needed
-  - `04:00 (+5m)` `dev.mise.mise-upgrade-daily.timer` — `mise self-update -y` + `mise upgrade -y`, then restart `dev.mise.paseo` if `daemonVersion != paseo --version`
-- **Swap (`zram`):** `zstd`, `min(100% RAM, 8 GiB)` across CAX11–CAX41 (`PERCENT=100` on ≤8 GiB, `SIZE=8192` on >8 GiB), `vm.swappiness=150`, `vm.page-cluster=0`, `tmp.mount` masked.
-- **Logs & metrics:** `journald` capped at `256M` / `1month`; `sysstat` sampling every 1 minute with 28-day retention (`sar`).
-- **Security & networking:** relies on Hetzner Cloud firewall + Tailscale (no host `ufw` or `fail2ban`), restricts SSH via `AllowUsers $USER`, grants `tailscale --operator=$USER`, configures `gh auth setup-git` when logged in, allows Paseo to accept both short and Tailscale MagicDNS hostnames in `daemon.hostnames`, and keeps login + Paseo on `bash`.
-- **CLI updates:** `AGY_CLI_DISABLE_AUTO_UPDATE=true` and `DISABLE_AUTOUPDATER=1` keep `mise` as the single owner of CLI upgrades; fast-moving agent CLIs bypass the 24h release-age delay via `minimum_release_age_excludes`.
+| File / Directory | Scope |
+| --- | --- |
+| `miserc.toml` | `[env_sets]` mapping every host (`fc-vps`, `azade-vps`, `fc-thinkpad`, `azade-thinkpad`, `fc-macbook-air`) to its layers |
+| `config.toml` | All 5 hosts: shared `mise` tools, auto-updater kill envs, common Paseo non-provider defaults, `~/repos/estive` + skills |
+| `config.vps.toml` | Debian 13 arm64 Hetzner VPSes: apt repos/pkgs, zram, sysstat, journald, `03:00`/`03:30`/`04:00` timers, `sshd AllowUsers`, `tailscale --operator`, Paseo systemd unit + Tailscale binding, plain `bash`, cleanup |
+| `config.workstation.toml` | Interactive workstations: `node`, `npm`, `agent-browser`, Paseo desktop shortcut tasks |
+| `config.omarchy.toml` | Omarchy Arch Linux: Bitwarden, Brave Origin, Paseo desktop tarball, Pyrenean goat branding, UPower 5% hibernate |
+| `config.macos.toml` | macOS: Homebrew casks, Ghostty, VSCodium, macOS keyboard/dock/hotkey defaults |
+| `config.<host>.toml` | Per-host tools, dotfiles, `authorized_keys`, git signing, Bitwarden/Airial setup |
+| `files/` | Tracked dotfiles and templates mirrored cleanly by layer (`common/`, `workstation/`, `omarchy/`, `macos/`, `fc/`, `hosts/<host>/`) |
+
+## Secrets & Credentials
+
+- **Zero plaintext secrets in git, zero `~/.paseo/env`.**
+- **Workstations:** Bitwarden Desktop + Bitwarden SSH agent (`~/.bitwarden-ssh-agent.sock` on Linux, sandboxed container socket on macOS) + `fnox.toml` for local config templates.
+- **VPSes (Bitwarden + Airial):** Bitwarden CLI (`bw` on EU server) + `systemd-creds --user` encrypted master credential (`~/.config/credstore.encrypted/bw-master.cred`) mounted into Paseo via `LoadCredentialEncrypted=bw-master` (`$CREDENTIALS_DIRECTORY/bw-master` in non-swappable RAM). `estive` unlocks `bw` with `bw unlock --raw --passwordfile` and injects SSH keys, HTTPS/GitHub tokens, env vars, and Telegram bot tokens directly from Bitwarden.
+- **One-time Bitwarden credstore setup on a VPS:**
+  ```bash
+  bw login
+  systemd-creds encrypt --user --name=bw-master - ~/.config/credstore.encrypted/bw-master.cred
+  mise bootstrap --only task
+  systemctl --user restart dev.mise.paseo
+  ```

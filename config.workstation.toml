@@ -1,0 +1,18 @@
+# Shared role configuration across interactive workstations (Omarchy Linux and macOS).
+
+[tools]
+node = "latest"
+npm = "latest"
+"npm:agent-browser" = "latest"
+
+[tasks."paseo:shortcuts:diff"]
+description = "Show the diff between Paseo's live keyboard shortcuts and borde's tracked overrides"
+run = 'node "$HOME/repos/estive/paseo/shortcuts/cli.ts" diff --file "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/workstation/paseo-shortcuts.json"'
+
+[tasks."paseo:shortcuts:dump"]
+description = "Snapshot Paseo's live keyboard shortcuts into borde"
+run = 'node "$HOME/repos/estive/paseo/shortcuts/cli.ts" dump --file "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/workstation/paseo-shortcuts.json"'
+
+[tasks."paseo:shortcuts:apply"]
+description = "Write borde's keyboard shortcut overrides into Paseo's Local Storage (quit Paseo first)"
+run = 'node "$HOME/repos/estive/paseo/shortcuts/cli.ts" apply --file "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/workstation/paseo-shortcuts.json"'

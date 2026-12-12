@@ -1,0 +1,36 @@
+# Shared OS configuration for macOS workstations (stock macOS zsh, no oh-my-zsh).
+
+[bootstrap.packages]
+"brew-cask:bitwarden" = "latest"
+"brew-cask:vscodium" = "latest"
+
+[dotfiles]
+"~/.config/ghostty/config" = { source = "files/macos/.config/ghostty/config" }
+"~/Library/Application Support/VSCodium/User/settings.json" = { source = "files/macos/Library/Application Support/VSCodium/User/settings.json" }
+
+# Frees ctrl+space for the terminal: hotkey 60 is "Select the previous input source"
+[[bootstrap.macos.defaults_entries]]
+domain = "com.apple.symbolichotkeys"
+key = "AppleSymbolicHotKeys"
+path = ["60"]
+value = { enabled = false, value = { type = "standard", parameters = [32, 49, 262144] } }
+
+# 30ms per repeat after a 225ms delay, the System Settings maximum, in 15ms units
+[bootstrap.macos.keyboard]
+key_repeat = 2
+initial_key_repeat = 15
+
+[bootstrap.macos.dock]
+mru_spaces = false
+
+# Hot corners: none (1), except bottom right puts the display to sleep (10)
+[bootstrap.macos.defaults."com.apple.dock"]
+wvous-tl-corner = 1
+wvous-tr-corner = 1
+wvous-bl-corner = 1
+wvous-br-corner = 10
+wvous-br-modifier = 0
+
+# Applies the hotkey change without a logout
+[bootstrap.hooks]
+post-defaults = "/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u"
