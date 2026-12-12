@@ -61,9 +61,12 @@ dropin_file="$dropin_dir/bitwarden.conf"
 
 if [ -f "$cred_file" ]; then
   desired=$(cat <<'EOF'
-# Managed by borde: decrypts bw-master into $CREDENTIALS_DIRECTORY/bw-master in non-swappable RAM.
+# Managed by borde: decrypts bw-master into RAM tmpfs ($CREDENTIALS_DIRECTORY/bw-master); cleaned up by systemd on stop.
 [Service]
-LoadCredentialEncrypted=bw-master:%h/.config/credstore.encrypted/bw-master.cred
+RuntimeDirectory=paseo-creds
+RuntimeDirectoryMode=0700
+ExecStartPre=/bin/sh -c 'umask 077 && systemd-creds decrypt --user --name=bw-master "%h/.config/credstore.encrypted/bw-master.cred" "%t/paseo-creds/bw-master"'
+Environment="CREDENTIALS_DIRECTORY=%t/paseo-creds"
 EOF
 )
   install -d -m 0755 "$dropin_dir"
