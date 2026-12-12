@@ -1,0 +1,181 @@
+# Host-specific configuration for fc-thinkpad (Omarchy Arch Linux, plain bash).
+# Activated via `-E fc-thinkpad --save-env` (expands workstation + omarchy + fc-thinkpad).
+
+[tools]
+bun = "latest"
+fnox = "latest"
+"github:openclaw/gogcli" = "latest"
+herdr = "latest"
+"npm:@kitlangton/ghui" = "0.9.1"
+"pipx:meshtastic" = "latest"
+scaleway = "latest"
+stripe = "latest"
+
+[bootstrap.packages]
+"pacman:ansible" = "latest"
+"pacman:fwupd" = "latest"
+"aur:sunsetr-bin" = "latest"
+"aur:vscodium-bin" = "latest"
+"pacman:voxtype-bin" = "latest"
+
+# Downloads the firmware metadata the updates widget reads offline
+[bootstrap.services."fwupd-refresh.timer"]
+enabled = true
+
+# Personal repositories cloned under ~/repos before templates write key files into them.
+[bootstrap.repos]
+"~/repos/crooz" = { url = "git@github.com:fcatuhe/crooz.git" }
+"~/repos/patoumatic" = { url = "git@github.com:fcatuhe/patoumatic.git" }
+"~/repos/skyblip" = { url = "git@github.com:fcatuhe/skyblip.git" }
+"~/repos/vps-ansible" = { url = "git@github.com:fcatuhe/vps-ansible.git" }
+
+[bootstrap.secrets]
+PATOUMATIC_SERVER_IP = "PATOUMATIC_SERVER_IP"
+PATOUMATIC_SERVER_USER = "PATOUMATIC_SERVER_USER"
+CROOZ_SERVER_IP = "CROOZ_SERVER_IP"
+CROOZ_SERVER_USER = "CROOZ_SERVER_USER"
+BADGER_SERVER_IP = "BADGER_SERVER_IP"
+BADGER_SERVER_USER = "BADGER_SERVER_USER"
+FLYZILLA_SERVER_IP = "FLYZILLA_SERVER_IP"
+FLYZILLA_SERVER_USER = "FLYZILLA_SERVER_USER"
+DS215J_SERVER_USER = "DS215J_SERVER_USER"
+SCALEWAY_ACCESS_KEY = "SCALEWAY_ACCESS_KEY"
+SCALEWAY_SECRET_KEY = "SCALEWAY_SECRET_KEY"
+SCALEWAY_ORGANIZATION_ID = "SCALEWAY_ORGANIZATION_ID"
+SCALEWAY_PROJECT_ID = "SCALEWAY_PROJECT_ID"
+PATOUMATIC_RAILS_DEVELOPMENT_KEY = "PATOUMATIC_RAILS_DEVELOPMENT_KEY"
+CROOZ_RAILS_DEVELOPMENT_KEY = "CROOZ_RAILS_DEVELOPMENT_KEY"
+SKYBLIP_RAILS_DEVELOPMENT_KEY = "SKYBLIP_RAILS_DEVELOPMENT_KEY"
+VPS_ANSIBLE_INVENTORY = "VPS_ANSIBLE_INVENTORY"
+
+[dotfiles]
+# Shared François configs
+"~/.config/gh/config.yml" = { source = "files/fc/.config/gh/config.yml" }
+"~/.config/git/allowed_signers" = { source = "files/fc/.config/git/allowed_signers" }
+"~/.config/git/config" = { source = "files/fc/.config/git/config" }
+"~/.ssh/config" = { source = "files/fc/.ssh/config.tmpl", mode = "template", permissions = "0600" }
+"~/repos/crooz/config/master.key" = { source = "files/fc/repos/crooz/config/master.key.tmpl", mode = "template", permissions = "0600" }
+"~/repos/patoumatic/config/master.key" = { source = "files/fc/repos/patoumatic/config/master.key.tmpl", mode = "template", permissions = "0600" }
+"~/repos/skyblip/server/config/master.key" = { source = "files/fc/repos/skyblip/server/config/master.key.tmpl", mode = "template", permissions = "0600" }
+
+# Host-specific fc-thinkpad configs (plain bash; no zsh/oh-my-zsh, no .paseo/config.json, no .pi/)
+"~/.XCompose" = { source = "files/hosts/fc-thinkpad/.XCompose" }
+"~/.bashrc" = { source = "files/hosts/fc-thinkpad/.bashrc" }
+"~/.config/Paseo/desktop-settings.json" = { source = "files/hosts/fc-thinkpad/.config/Paseo/desktop-settings.json", mode = "copy" }
+"~/.config/VSCodium/User/settings.json" = { source = "files/hosts/fc-thinkpad/.config/VSCodium/User/settings.json" }
+"~/.config/herdr/config.toml" = { source = "files/hosts/fc-thinkpad/.config/herdr/config.toml" }
+"~/.config/hypr/autostart.lua" = { source = "files/hosts/fc-thinkpad/.config/hypr/autostart.lua" }
+"~/.config/hypr/bindings.lua" = { source = "files/hosts/fc-thinkpad/.config/hypr/bindings.lua" }
+"~/.config/hypr/hyprland.lua" = { source = "files/hosts/fc-thinkpad/.config/hypr/hyprland.lua" }
+"~/.config/hypr/input.lua" = { source = "files/hosts/fc-thinkpad/.config/hypr/input.lua" }
+"~/.config/hypr/looknfeel.lua" = { source = "files/hosts/fc-thinkpad/.config/hypr/looknfeel.lua" }
+"~/.config/hypr/monitors.lua" = { source = "files/hosts/fc-thinkpad/.config/hypr/monitors.lua", mode = "copy" }
+"~/.config/mimeapps.list" = { source = "files/hosts/fc-thinkpad/.config/mimeapps.list", mode = "copy" }
+"~/.config/omarchy/defaults/agent" = { source = "files/hosts/fc-thinkpad/.config/omarchy/defaults/agent" }
+"~/.config/omarchy/hooks/post-update.d/check-plugin-clones.hook" = { source = "files/hosts/fc-thinkpad/.config/omarchy/hooks/post-update.d/check-plugin-clones.hook" }
+"~/.config/omarchy/plugins/francois.keyboard-layout/KeyboardLayout.qml" = { source = "files/hosts/fc-thinkpad/.config/omarchy/plugins/francois.keyboard-layout/KeyboardLayout.qml" }
+"~/.config/omarchy/plugins/francois.keyboard-layout/KeyboardLayoutModel.js" = { source = "files/hosts/fc-thinkpad/.config/omarchy/plugins/francois.keyboard-layout/KeyboardLayoutModel.js" }
+"~/.config/omarchy/plugins/francois.keyboard-layout/manifest.json" = { source = "files/hosts/fc-thinkpad/.config/omarchy/plugins/francois.keyboard-layout/manifest.json" }
+"~/.config/omarchy/plugins/francois.keyboard-layout/upstream/KeyboardLayout.qml" = { source = "files/hosts/fc-thinkpad/.config/omarchy/plugins/francois.keyboard-layout/upstream/KeyboardLayout.qml" }
+"~/.config/omarchy/plugins/francois.keyboard-layout/upstream/KeyboardLayoutModel.js" = { source = "files/hosts/fc-thinkpad/.config/omarchy/plugins/francois.keyboard-layout/upstream/KeyboardLayoutModel.js" }
+"~/.config/omarchy/plugins/francois.keyboard-layout/upstream/manifest.json" = { source = "files/hosts/fc-thinkpad/.config/omarchy/plugins/francois.keyboard-layout/upstream/manifest.json" }
+"~/.config/omarchy/plugins/francois.updates/Service.qml" = { source = "files/hosts/fc-thinkpad/.config/omarchy/plugins/francois.updates/Service.qml" }
+"~/.config/omarchy/plugins/francois.updates/Updates.qml" = { source = "files/hosts/fc-thinkpad/.config/omarchy/plugins/francois.updates/Updates.qml" }
+"~/.config/omarchy/plugins/francois.updates/manifest.json" = { source = "files/hosts/fc-thinkpad/.config/omarchy/plugins/francois.updates/manifest.json" }
+"~/.config/omarchy/plugins/francois.updates/updates-pending" = { source = "files/hosts/fc-thinkpad/.config/omarchy/plugins/francois.updates/updates-pending" }
+"~/.config/omarchy/shell.json" = { source = "files/hosts/fc-thinkpad/.config/omarchy/shell.json", mode = "copy" }
+"~/.config/scw/config.yaml" = { source = "files/hosts/fc-thinkpad/.config/scw/config.yaml.tmpl", mode = "template", permissions = "0600" }
+"~/.config/shell/aliases" = { source = "files/hosts/fc-thinkpad/.config/shell/aliases" }
+"~/.config/sunsetr/sunsetr.toml" = { source = "files/hosts/fc-thinkpad/.config/sunsetr/sunsetr.toml" }
+"~/.config/tmux/tmux.conf" = { source = "files/hosts/fc-thinkpad/.config/tmux/tmux.conf" }
+"~/.config/uwsm/env.d/console1984" = { source = "files/hosts/fc-thinkpad/.config/uwsm/env.d/console1984" }
+"~/.config/uwsm/env.d/editor" = { source = "files/hosts/fc-thinkpad/.config/uwsm/env.d/editor" }
+"~/.config/uwsm/env.d/npm" = { source = "files/hosts/fc-thinkpad/.config/uwsm/env.d/npm" }
+"~/.config/voxtype/config.toml" = { source = "files/hosts/fc-thinkpad/.config/voxtype/config.toml", mode = "copy" }
+"~/.config/xkb/rules/evdev.post" = { source = "files/hosts/fc-thinkpad/.config/xkb/rules/evdev.post" }
+"~/.config/xkb/rules/evdev.xml" = { source = "files/hosts/fc-thinkpad/.config/xkb/rules/evdev.xml" }
+"~/.config/xkb/symbols/frenchy" = { source = "files/hosts/fc-thinkpad/.config/xkb/symbols/frenchy" }
+"~/.config/xkb/types/frenchy" = { source = "files/hosts/fc-thinkpad/.config/xkb/types/frenchy" }
+"~/repos/vps-ansible/inventory.yml" = { source = "files/hosts/fc-thinkpad/repos/vps-ansible/inventory.yml.tmpl", mode = "template", permissions = "0600" }
+
+[tasks."vscodium:layout"]
+description = "Apply the saved VSCodium sidebar and workbench layout (quit VSCodium first)"
+run = '''
+{
+  echo "CREATE TABLE IF NOT EXISTS ItemTable (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB);"
+  cat "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/hosts/fc-thinkpad/vscodium/layout.sql"
+} | sqlite3 ~/.config/VSCodium/User/globalStorage/state.vscdb
+'''
+
+[tasks."brave-origin:apply"]
+description = "Merge the settings Brave Sync skips into the Brave Origin profile, effective at next launch"
+run = '''
+set -e
+profile=~/.config/BraveSoftware/Brave-Origin
+lock=$(readlink "$profile/SingletonLock" || true)
+if [ -n "$lock" ] && kill -0 "${lock##*-}" 2> /dev/null; then
+  echo "brave-origin:apply: quit Brave Origin first, it writes its preferences back on exit" >&2
+  exit 1
+fi
+if [ ! -f "$profile/Default/Preferences" ]; then
+  echo "brave-origin:apply: launch Brave Origin once first, to create its profile" >&2
+  exit 1
+fi
+umask 077
+for pair in "Default/Preferences:brave-origin/preferences.json" "Local State:brave-origin/local-state.json"; do
+  target="$profile/${pair%%:*}"
+  jq -s '.[0] * .[1]' "$target" "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/hosts/fc-thinkpad/${pair#*:}" > "$target.tmp"
+  mv "$target.tmp" "$target"
+done
+'''
+
+[tasks."setup:brave-origin"]
+run = [
+  "omarchy-install-browser brave-origin",
+  "grep -q '^--enable-features=.*,BraveWebBluetoothAPI,WebBluetooth$' ~/.config/brave-origin-flags.conf || sed -i -E 's/^--enable-features=.*/&,BraveWebBluetoothAPI,WebBluetooth/' ~/.config/brave-origin-flags.conf",
+  'sudo install -m 644 "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/hosts/fc-thinkpad/brave-origin/metrics.json" /etc/brave/policies/managed/metrics.json',
+]
+
+[tasks."setup:color-scheme"]
+run = [
+  'sudo install -D -m 644 "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/hosts/fc-thinkpad/dconf/profile/user" /etc/dconf/profile/user',
+  'sudo install -D -m 644 "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/hosts/fc-thinkpad/dconf/db/local.d/00-color-scheme" /etc/dconf/db/local.d/00-color-scheme',
+  'sudo install -D -m 644 "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/hosts/fc-thinkpad/dconf/db/local.d/locks/color-scheme" /etc/dconf/db/local.d/locks/color-scheme',
+  "sudo dconf update",
+]
+
+[tasks."setup:microsoft"]
+run = [
+  "omarchy-webapp-install 'Microsoft Word' https://word.cloud.microsoft/ https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/microsoft-word.png 'google-chrome-stable --profile-directory=Default --app=https://word.cloud.microsoft/'",
+  "omarchy-webapp-install 'Microsoft Excel' https://excel.cloud.microsoft/ https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/microsoft-excel.png 'google-chrome-stable --profile-directory=Default --app=https://excel.cloud.microsoft/'",
+  "omarchy-webapp-install 'Microsoft PowerPoint' https://powerpoint.cloud.microsoft/ https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/microsoft-powerpoint.png 'google-chrome-stable --profile-directory=Default --app=https://powerpoint.cloud.microsoft/'",
+  "omarchy-webapp-install 'Microsoft Teams' https://teams.cloud.microsoft/ https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/microsoft-teams.png 'google-chrome-stable --profile-directory=Default --app=https://teams.cloud.microsoft/'",
+]
+
+[tasks."setup:power-profile"]
+run = "omarchy-powerprofiles-set ac balanced"
+
+[tasks."setup:repos"]
+run = '''mise bootstrap repos exec -- sh -c 'case "$PWD" in "$HOME"/repos/*) mise trust --quiet && mise install ;; esac' '''
+
+[tasks."setup:voxtype"]
+run = [
+  "sudo voxtype setup onnx --enable",
+  "voxtype setup --download --model parakeet-tdt-0.6b-v3-int8 --no-post-install --quiet",
+  "voxtype setup systemd",
+  "systemctl --user enable voxtype.service",
+  "systemctl --user restart voxtype.service",
+  "omarchy-dictation-use voxtype",
+  "omarchy-cmd-missing superwhisper || omarchy-remove-dictation-superwhisper",
+]
+
+[tasks."setup:vscodium"]
+run = [
+  "codium --install-extension esbenp.prettier-vscode",
+  "codium --install-extension github.vscode-pull-request-github",
+  "codium --install-extension marcoroth.herb-lsp",
+  "codium --install-extension marcoroth.stimulus-lsp",
+  "codium --install-extension marcoroth.turbo-lsp",
+  "codium --install-extension shopify.ruby-lsp",
+  "codium --install-extension sianglim.slim",
+]

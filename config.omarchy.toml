@@ -1,0 +1,29 @@
+# Shared OS configuration for Omarchy (Arch Linux) workstations.
+
+[tools]
+"github:getpaseo/paseo" = { version = "latest", asset_pattern = "Paseo-*-x64.tar.gz", strip_components = 1, bin_path = "resources/bin" }
+
+# Bitwarden comes first by hand on a fresh machine; bootstrap keeps it installed.
+[bootstrap.packages]
+"pacman:bitwarden" = "latest"
+"pacman:bitwarden-cli" = "latest"
+"pacman:brave-origin-bin" = "latest"
+
+[dotfiles]
+"~/.config/omarchy/branding/about.txt" = { source = "files/omarchy/.config/omarchy/branding/about.txt" }
+"~/.config/omarchy/branding/screensaver.txt" = { source = "files/omarchy/.config/omarchy/branding/screensaver.txt" }
+"~/.config/uwsm/env.d/bitwarden-ssh" = { source = "files/omarchy/.config/uwsm/env.d/bitwarden-ssh" }
+
+# Hibernate at 5% battery: UPower's default suspend-then-hibernate at 2% came back at 1% and died.
+[tasks."setup:low-battery"]
+description = "Install UPower 5% battery hibernate drop-in"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+src="${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/omarchy/upower/50-hibernate.conf"
+dst="/etc/UPower/UPower.conf.d/50-hibernate.conf"
+if ! cmp -s "$src" "$dst" 2>/dev/null; then
+  sudo install -D -m 644 "$src" "$dst"
+  sudo systemctl restart upower
+fi
+'''

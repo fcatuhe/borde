@@ -1,0 +1,50 @@
+{
+  "session": { "restore_on_startup": 5 },
+  "net": { "network_prediction_options": 2 },
+  "translate": { "enabled": false },
+  "translate_blocked_languages": ["en", "fr"],
+  "credentials_enable_service": false,
+  "credentials_enable_autosignin": false,
+  "autofill": {
+    "profile_enabled": false,
+    "credit_card_enabled": false,
+    "payment_cvc_storage": false
+  },
+  "payments": { "can_make_payment_enabled": false },
+  "safebrowsing": { "scout_reporting_enabled": false },
+  "profile": {
+    "password_manager_leak_detection": false,
+    "cookie_controls_mode": 1,
+    "default_content_setting_values": { "cookies": 1, "anti_abuse": 2 }
+  },
+  "browser": {
+    "enable_spellchecking": false,
+    "show_home_button": false
+  },
+  "spellcheck": { "use_spelling_service": false },
+  "bookmark_bar": { "show_on_all_tabs": false },
+  "download": { "prompt_for_download": false },
+  "enable_do_not_track": true,
+  "intl": { "accept_languages": "en-US,fr-FR", "selected_languages": "en-US,fr-FR" },
+  "privacy_sandbox": { "first_party_sets_enabled": false },
+  "search": { "suggest_enabled": false },
+  "tab_search": { "pinned_to_tabstrip": false },
+  "brave": {
+    "enable_window_closing_confirm": false,
+    "enable_media_router_on_restart": false,
+    "location_bar_is_wide": false,
+    "autofill_private_windows": false,
+    "history": { "retention_days": 30 },
+    "new_tab_page": { "shows_options": 2 },
+    "sidebar": { "sidebar_show_option": 3 },
+    "webcompat_report": { "enabled": false },
+    "de_amp": { "enabled": true },
+    "debounce": { "enabled": true },
+    "reduce_language": true,
+    "shields": {
+      "fb_embed_default": false,
+      "twitter_embed_default": false,
+      "linkedin_embed_default": false
+    }
+  }
+}

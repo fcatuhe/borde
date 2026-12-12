@@ -1,0 +1,58 @@
+# Host-specific configuration for fc-macbook-air (macOS, stock zsh without oh-my-zsh).
+# Activated via `-E fc-macbook-air --save-env` (expands workstation + macos + fc-macbook-air).
+# Note: Ridecell repositories live inside the ridecell Airial, not cloned by borde.
+
+[tools]
+fnox = "latest"
+"github:openclaw/gogcli" = "latest"
+herdr = "latest"
+scaleway = "latest"
+stripe = "latest"
+
+[bootstrap.repos]
+"~/repos/crooz" = { url = "git@github.com:fcatuhe/crooz.git" }
+"~/repos/patoumatic" = { url = "git@github.com:fcatuhe/patoumatic.git" }
+"~/repos/skyblip" = { url = "git@github.com:fcatuhe/skyblip.git" }
+
+[bootstrap.secrets]
+PATOUMATIC_SERVER_IP = "PATOUMATIC_SERVER_IP"
+PATOUMATIC_SERVER_USER = "PATOUMATIC_SERVER_USER"
+CROOZ_SERVER_IP = "CROOZ_SERVER_IP"
+CROOZ_SERVER_USER = "CROOZ_SERVER_USER"
+BADGER_SERVER_IP = "BADGER_SERVER_IP"
+BADGER_SERVER_USER = "BADGER_SERVER_USER"
+FLYZILLA_SERVER_IP = "FLYZILLA_SERVER_IP"
+FLYZILLA_SERVER_USER = "FLYZILLA_SERVER_USER"
+DS215J_SERVER_USER = "DS215J_SERVER_USER"
+RIDECELL_AWS_SSO_START_URL = "RIDECELL_AWS_SSO_START_URL"
+RIDECELL_AWS_SSO_ACCOUNT_ID = "RIDECELL_AWS_SSO_ACCOUNT_ID"
+PATOUMATIC_RAILS_DEVELOPMENT_KEY = "PATOUMATIC_RAILS_DEVELOPMENT_KEY"
+CROOZ_RAILS_DEVELOPMENT_KEY = "CROOZ_RAILS_DEVELOPMENT_KEY"
+SKYBLIP_RAILS_DEVELOPMENT_KEY = "SKYBLIP_RAILS_DEVELOPMENT_KEY"
+
+[dotfiles]
+# Shared François configs
+"~/.config/gh/config.yml" = { source = "files/fc/.config/gh/config.yml" }
+"~/.config/git/allowed_signers" = { source = "files/fc/.config/git/allowed_signers" }
+"~/.config/git/config" = { source = "files/fc/.config/git/config" }
+"~/.ssh/config" = { source = "files/fc/.ssh/config.tmpl", mode = "template", permissions = "0600" }
+"~/repos/crooz/config/master.key" = { source = "files/fc/repos/crooz/config/master.key.tmpl", mode = "template", permissions = "0600" }
+"~/repos/patoumatic/config/master.key" = { source = "files/fc/repos/patoumatic/config/master.key.tmpl", mode = "template", permissions = "0600" }
+"~/repos/skyblip/server/config/master.key" = { source = "files/fc/repos/skyblip/server/config/master.key.tmpl", mode = "template", permissions = "0600" }
+
+# Host-specific fc-macbook-air configs (stock macOS zsh)
+"~/.aws/config" = { source = "files/hosts/fc-macbook-air/.aws/config.tmpl", mode = "template", permissions = "0600" }
+"~/.config/git/ignore" = { source = "files/hosts/fc-macbook-air/.config/git/ignore" }
+"~/.config/herdr/config.toml" = { source = "files/hosts/fc-macbook-air/.config/herdr/config.toml" }
+"~/.config/openlogi/config.toml" = { source = "files/hosts/fc-macbook-air/.config/openlogi/config.toml", mode = "copy" }
+"~/.config/shell/aliases" = { source = "files/hosts/fc-macbook-air/.config/shell/aliases" }
+"~/.zshrc" = { source = "files/hosts/fc-macbook-air/.zshrc" }
+
+[tasks."vscodium:layout"]
+description = "Apply the saved VSCodium sidebar and workbench layout on macOS (quit VSCodium first)"
+run = '''
+{
+  echo "CREATE TABLE IF NOT EXISTS ItemTable (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB);"
+  cat "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/macos/vscodium/layout.sql"
+} | sqlite3 "$HOME/Library/Application Support/VSCodium/User/globalStorage/state.vscdb"
+'''
