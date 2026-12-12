@@ -42,7 +42,7 @@ run = '''
 set -euo pipefail
 if [ -d "$HOME/repos/estive" ]; then
   mise trust --quiet "$HOME/repos/estive"
-  mise -C "$HOME/repos/estive" dot apply
+  mise -C "$HOME/repos/estive" dot apply -y ~/.agents/skills ~/.gemini/config/skills.json
 fi
 '''
 
