@@ -12,7 +12,6 @@ scaleway = "latest"
 stripe = "latest"
 
 [bootstrap.packages]
-"pacman:ansible" = "latest"
 "pacman:fwupd" = "latest"
 "aur:sunsetr-bin" = "latest"
 "aur:vscodium-bin" = "latest"
@@ -27,7 +26,6 @@ enabled = true
 "~/repos/crooz" = { url = "git@github.com:fcatuhe/crooz.git" }
 "~/repos/patoumatic" = { url = "git@github.com:fcatuhe/patoumatic.git" }
 "~/repos/skyblip" = { url = "git@github.com:fcatuhe/skyblip.git" }
-"~/repos/vps-ansible" = { url = "git@github.com:fcatuhe/vps-ansible.git" }
 
 [bootstrap.secrets]
 PATOUMATIC_SERVER_IP = "PATOUMATIC_SERVER_IP"
@@ -46,7 +44,6 @@ SCALEWAY_PROJECT_ID = "SCALEWAY_PROJECT_ID"
 PATOUMATIC_RAILS_DEVELOPMENT_KEY = "PATOUMATIC_RAILS_DEVELOPMENT_KEY"
 CROOZ_RAILS_DEVELOPMENT_KEY = "CROOZ_RAILS_DEVELOPMENT_KEY"
 SKYBLIP_RAILS_DEVELOPMENT_KEY = "SKYBLIP_RAILS_DEVELOPMENT_KEY"
-VPS_ANSIBLE_INVENTORY = "VPS_ANSIBLE_INVENTORY"
 
 [dotfiles]
 # Shared François configs
@@ -96,7 +93,6 @@ VPS_ANSIBLE_INVENTORY = "VPS_ANSIBLE_INVENTORY"
 "~/.config/xkb/rules/evdev.xml" = { source = "files/hosts/fc-thinkpad/.config/xkb/rules/evdev.xml" }
 "~/.config/xkb/symbols/frenchy" = { source = "files/hosts/fc-thinkpad/.config/xkb/symbols/frenchy" }
 "~/.config/xkb/types/frenchy" = { source = "files/hosts/fc-thinkpad/.config/xkb/types/frenchy" }
-"~/repos/vps-ansible/inventory.yml" = { source = "files/hosts/fc-thinkpad/repos/vps-ansible/inventory.yml.tmpl", mode = "template", permissions = "0600" }
 
 [tasks."vscodium:layout"]
 description = "Apply the saved VSCodium sidebar and workbench layout (quit VSCodium first)"
