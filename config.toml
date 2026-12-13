@@ -8,7 +8,7 @@ experimental = true
 idiomatic_version_file_enable_tools = ["ruby"]
 
 # Agent CLIs and Paseo ship fixes daily, so take each release as soon as it is out.
-minimum_release_age_excludes = ["agy", "claude", "codex", "npm:@getpaseo/cli"]
+minimum_release_age_excludes = ["agy", "claude", "codex", "npm:@getpaseo/cli", "pi"]
 
 # Prebuilt Ruby binaries instead of compiling from source.
 [settings.ruby]

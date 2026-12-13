@@ -4,6 +4,7 @@
 [tools]
 aws-cli = { version = "latest", symlink_bins = "true" }
 "github:openclaw/gogcli" = "latest"
+pi = "latest"
 uv = "latest"
 
 # The gog file keyring needs an empty password set to work without a TTY.
