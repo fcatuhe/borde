@@ -1,6 +1,7 @@
 # Shared OS configuration for Omarchy (Arch Linux) workstations.
 
 [tools]
+btop = "latest"
 "github:getpaseo/paseo" = { version = "latest", asset_pattern = "Paseo-*-x64.tar.gz", strip_components = 1, bin_path = "resources/bin" }
 
 # Bitwarden comes first by hand on a fresh machine; bootstrap keeps it installed.

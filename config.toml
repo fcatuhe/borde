@@ -21,7 +21,6 @@ DISABLE_AUTOUPDATER = "1"
 
 [tools]
 agy = "latest"
-btop = "latest"
 claude = "latest"
 codex = "latest"
 gdu = "latest"

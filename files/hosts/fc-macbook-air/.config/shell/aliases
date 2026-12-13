@@ -1,7 +1,6 @@
 # Git
 alias gla='glola'
 alias gs='git sweep'
-alias wt='git wt'
 
 # Utilities
 alias myip="curl https://ipinfo.io/json"

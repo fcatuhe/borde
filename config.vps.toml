@@ -1,6 +1,7 @@
 # Shared role configuration for Debian 13 (trixie) arm64 agent VPSes (Hetzner CAX11-CAX41).
 
 [tools]
+btop = "latest"
 "npm:@getpaseo/cli" = "latest"
 
 # --- Apt repositories (added before packages) ---

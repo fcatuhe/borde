@@ -1,10 +1,12 @@
 # Shared OS configuration for macOS workstations (stock macOS zsh, no oh-my-zsh).
 
 [bootstrap.packages]
+"brew:btop" = "latest"
 "brew-cask:bitwarden" = "latest"
 "brew-cask:vscodium" = "latest"
 
 [dotfiles]
+"~/.zprofile" = { source = "files/macos/.zprofile" }
 "~/.config/ghostty/config" = { source = "files/macos/.config/ghostty/config" }
 "~/Library/Application Support/VSCodium/User/settings.json" = { source = "files/macos/Library/Application Support/VSCodium/User/settings.json" }
 

@@ -3,11 +3,13 @@
 # Note: Ridecell repositories live inside the ridecell Airial, not cloned by borde.
 
 [tools]
+bitwarden = "latest"
 fnox = "latest"
 "github:openclaw/gogcli" = "latest"
 herdr = "latest"
 scaleway = "latest"
 stripe = "latest"
+uv = "latest"
 
 [bootstrap.repos]
 "~/repos/crooz" = { url = "git@github.com:fcatuhe/crooz.git" }
@@ -46,6 +48,7 @@ SKYBLIP_RAILS_DEVELOPMENT_KEY = "SKYBLIP_RAILS_DEVELOPMENT_KEY"
 "~/.config/herdr/config.toml" = { source = "files/hosts/fc-macbook-air/.config/herdr/config.toml" }
 "~/.config/openlogi/config.toml" = { source = "files/hosts/fc-macbook-air/.config/openlogi/config.toml", mode = "copy" }
 "~/.config/shell/aliases" = { source = "files/hosts/fc-macbook-air/.config/shell/aliases" }
+"~/.zshenv" = { source = "files/hosts/fc-macbook-air/.zshenv" }
 "~/.zshrc" = { source = "files/hosts/fc-macbook-air/.zshrc" }
 
 [tasks."vscodium:layout"]
