@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "francois.net",
+  "name": "Net",
+  "version": "0.1.0",
+  "author": "francois",
+  "description": "Simple two-leg network monitor: Wi-Fi vs ISP latency, packet loss, signal, live throughput, and on-demand speed burst.",
+  "kinds": [
+    "service",
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Net",
+    "description": "Two-leg latency and packet loss in the bar; click for Wi-Fi vs ISP breakdown",
+    "category": "Network",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "anchor": "1.1.1.1",
+      "notifyOutage": true,
+      "showSpeedButton": true
+    },
+    "schema": [
+      {
+        "key": "anchor",
+        "type": "string",
+        "label": "Internet ping target (IPv4)",
+        "defaultValue": "1.1.1.1",
+        "description": "Primary IPv4 target for the internet leg. Falls back to 9.9.9.9 automatically on 3 consecutive misses."
+      },
+      {
+        "key": "notifyOutage",
+        "type": "boolean",
+        "label": "Notify on outage and recovery",
+        "defaultValue": true,
+        "description": "Desktop notification when an outage lasts at least 5 seconds and when connectivity returns."
+      },
+      {
+        "key": "showSpeedButton",
+        "type": "boolean",
+        "label": "Show on-demand speed test button",
+        "defaultValue": true,
+        "description": "Shows a manual lightweight Cloudflare burst button (~5–30 MB) inside the popup. Never runs automatically."
+      }
+    ]
+  }
+}

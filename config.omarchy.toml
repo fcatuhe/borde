@@ -17,6 +17,11 @@ btop = "latest"
 "~/.config/omarchy/plugins/francois.idle/Service.qml" = { source = "files/omarchy/.config/omarchy/plugins/francois.idle/Service.qml" }
 "~/.config/omarchy/plugins/francois.idle/manifest.json" = { source = "files/omarchy/.config/omarchy/plugins/francois.idle/manifest.json" }
 "~/.config/omarchy/plugins/francois.idle/screensaver.py" = { source = "files/omarchy/.config/omarchy/plugins/francois.idle/screensaver.py" }
+"~/.config/omarchy/plugins/francois.net/BarWidget.qml" = { source = "files/omarchy/.config/omarchy/plugins/francois.net/BarWidget.qml" }
+"~/.config/omarchy/plugins/francois.net/NetCard.qml" = { source = "files/omarchy/.config/omarchy/plugins/francois.net/NetCard.qml" }
+"~/.config/omarchy/plugins/francois.net/Service.qml" = { source = "files/omarchy/.config/omarchy/plugins/francois.net/Service.qml" }
+"~/.config/omarchy/plugins/francois.net/manifest.json" = { source = "files/omarchy/.config/omarchy/plugins/francois.net/manifest.json" }
+"~/.config/omarchy/plugins/francois.net/i18n/en.json" = { source = "files/omarchy/.config/omarchy/plugins/francois.net/i18n/en.json" }
 "~/.config/uwsm/env.d/bitwarden-ssh" = { source = "files/omarchy/.config/uwsm/env.d/bitwarden-ssh" }
 
 # Suspend on lid close even on AC power (overrides Omarchy's 30-lid-external-power.conf; docked clamshell stays ignored).
@@ -55,5 +60,22 @@ dst="/etc/UPower/UPower.conf.d/50-hibernate.conf"
 if ! cmp -s "$src" "$dst" 2>/dev/null; then
   sudo install -D -m 644 "$src" "$dst"
   sudo systemctl restart upower
+fi
+'''
+
+# Build the lightweight Rust netd daemon for the francois.net Omarchy bar plugin when missing or stale.
+[tasks."setup:net-plugin"]
+description = "Build ~/.config/omarchy/plugins/francois.net/bin/netd"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+src="${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/omarchy/.config/omarchy/plugins/francois.net/daemon"
+bin="$HOME/.config/omarchy/plugins/francois.net/bin/netd"
+if [[ ! -x "$bin" ]] || [[ -n "$(find "$src" -type f -newer "$bin" 2>/dev/null)" ]]; then
+  mkdir -p "$(dirname "$bin")"
+  tmp_target="${XDG_CACHE_HOME:-$HOME/.cache}/francois-net-target"
+  CARGO_TARGET_DIR="$tmp_target" mise x rust -- cargo build --release --manifest-path "$src/Cargo.toml"
+  install -m 755 "$tmp_target/release/netd" "$bin.new"
+  mv "$bin.new" "$bin"
 fi
 '''
