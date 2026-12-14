@@ -1,12 +1,65 @@
 {
   "bar": {
+    "background": "none",
     "layout": {
       "center": [
         {
-          "id": "omarchy.clock",
           "format": "ddd d MMM HH:mm",
           "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "omarchy.clock",
           "verticalFormat": "HH\n—\nmm"
+        }
+      ],
+      "centerBegin": [
+        {
+          "id": "omarchy.indicators"
+        }
+      ],
+      "centerEnd": [
+        {
+          "cities": [
+            {
+              "lat": 37.77493,
+              "lon": -122.41942,
+              "name": "San Francisco",
+              "region": "California, US",
+              "zone": "America/Los_Angeles"
+            },
+            {
+              "lat": 44.84124,
+              "lon": -0.58046,
+              "name": "Bordeaux",
+              "region": "New Aquitaine, FR",
+              "zone": "Europe/Paris"
+            },
+            {
+              "lat": 18.51957,
+              "lon": 73.85535,
+              "name": "Pune",
+              "region": "Maharashtra, IN",
+              "zone": "Asia/Kolkata"
+            }
+          ],
+          "here": {
+            "lat": 44.84124,
+            "lon": -0.58046,
+            "name": "Bordeaux",
+            "region": "New Aquitaine, FR",
+            "zone": "Europe/Paris"
+          },
+          "id": "omarchy.elsewhen"
+        },
+        {
+          "id": "francois.keyboard-layout"
+        },
+        {
+          "id": "omarchy.weather"
+        },
+        {
+          "id": "omarchy.system-update"
+        },
+        {
+          "id": "francois.updates"
         }
       ],
       "left": [
@@ -34,6 +87,9 @@
           "id": "omarchy.bluetooth"
         },
         {
+          "id": "omarchy.mv7plus"
+        },
+        {
           "id": "omarchy.audio"
         },
         {
@@ -44,66 +100,32 @@
           "showPercentage": true
         }
       ],
-      "centerBegin": [
-        {
-          "id": "omarchy.indicators"
-        }
-      ],
-      "centerEnd": [
-        {
-          "id": "omarchy.elsewhen",
-          "cities": [
-            {
-              "name": "San Francisco",
-              "zone": "America/Los_Angeles",
-              "lat": 37.77493,
-              "lon": -122.41942,
-              "region": "California, US"
-            },
-            {
-              "name": "Bordeaux",
-              "zone": "Europe/Paris",
-              "lat": 44.84124,
-              "lon": -0.58046,
-              "region": "New Aquitaine, FR"
-            },
-            {
-              "name": "Pune",
-              "zone": "Asia/Kolkata",
-              "lat": 18.51957,
-              "lon": 73.85535,
-              "region": "Maharashtra, IN"
-            }
-          ],
-          "here": {
-            "name": "Bordeaux",
-            "zone": "Europe/Paris",
-            "lat": 44.84124,
-            "lon": -0.58046,
-            "region": "New Aquitaine, FR"
-          }
-        },
-        {
-          "id": "francois.keyboard-layout"
-        },
-        {
-          "id": "omarchy.weather"
-        },
-        {
-          "id": "omarchy.system-update"
-        },
-        {
-          "id": "francois.updates"
-        }
-      ]
+      "tray": []
     },
-    "position": "top",
-    "transparent": false
+    "position": "top"
+  },
+  "cloneSourceRestores": [
+    "francois.idle"
+  ],
+  "disabledPlugins": [
+    "omarchy.idle"
+  ],
+  "dock": {
+    "visibility": "hidden"
   },
   "idle": {
     "lock": 300,
-    "screensaver": 150
+    "screensaver": 150,
+    "suspend": 0,
+    "suspendOnBattery": 600
   },
-  "plugins": [],
+  "plugins": [
+    {
+      "id": "io.voxtype.settings"
+    },
+    {
+      "id": "francois.idle"
+    }
+  ],
   "version": 1
 }

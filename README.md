@@ -43,7 +43,7 @@ mise bootstrap --update
 | `config.toml` | All 5 hosts: shared `mise` tools, auto-updater kill envs, common Paseo non-provider defaults, `~/repos/estive` + skills |
 | `config.vps.toml` | Debian 13 arm64 Hetzner VPSes: apt repos/pkgs, zram, sysstat, journald, `03:00`/`03:30`/`04:00` timers, `sshd AllowUsers`, `tailscale --operator`, Paseo systemd unit + Tailscale binding, plain `bash`, cleanup |
 | `config.workstation.toml` | Interactive workstations: `node`, `npm`, `agent-browser`, Paseo desktop shortcut tasks |
-| `config.omarchy.toml` | Omarchy Arch Linux: Bitwarden, Brave Origin, Paseo desktop tarball, Pyrenean goat branding, UPower 5% hibernate |
+| `config.omarchy.toml` | Omarchy Arch Linux: Bitwarden, Brave Origin, Paseo desktop tarball, Pyrenean goat branding, lid-close + battery idle suspend, UPower 5% hibernate |
 | `config.macos.toml` | macOS: Homebrew casks, Ghostty, VSCodium, macOS keyboard/dock/hotkey defaults |
 | `config.<host>.toml` | Per-host tools, dotfiles, `authorized_keys`, git signing, Bitwarden/Airial setup |
 | `files/` | Tracked dotfiles and templates mirrored cleanly by layer (`common/`, `workstation/`, `omarchy/`, `macos/`, `fc/`, `hosts/<host>/`) |

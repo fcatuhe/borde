@@ -13,7 +13,36 @@ btop = "latest"
 [dotfiles]
 "~/.config/omarchy/branding/about.txt" = { source = "files/omarchy/.config/omarchy/branding/about.txt" }
 "~/.config/omarchy/branding/screensaver.txt" = { source = "files/omarchy/.config/omarchy/branding/screensaver.txt" }
+"~/.config/omarchy/plugins/francois.idle/IdleModel.js" = { source = "files/omarchy/.config/omarchy/plugins/francois.idle/IdleModel.js" }
+"~/.config/omarchy/plugins/francois.idle/Service.qml" = { source = "files/omarchy/.config/omarchy/plugins/francois.idle/Service.qml" }
+"~/.config/omarchy/plugins/francois.idle/manifest.json" = { source = "files/omarchy/.config/omarchy/plugins/francois.idle/manifest.json" }
+"~/.config/omarchy/plugins/francois.idle/screensaver.py" = { source = "files/omarchy/.config/omarchy/plugins/francois.idle/screensaver.py" }
 "~/.config/uwsm/env.d/bitwarden-ssh" = { source = "files/omarchy/.config/uwsm/env.d/bitwarden-ssh" }
+
+# Suspend on lid close even on AC power (overrides Omarchy's 30-lid-external-power.conf; docked clamshell stays ignored).
+[tasks."setup:lid-suspend"]
+description = "Install logind drop-in to suspend on lid close on AC power"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+src="${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/omarchy/logind/40-lid-external-power-suspend.conf"
+dst="/etc/systemd/logind.conf.d/40-lid-external-power-suspend.conf"
+if ! cmp -s "$src" "$dst" 2>/dev/null; then
+  sudo install -D -m 644 "$src" "$dst"
+  sudo systemctl kill -s HUP systemd-logind
+fi
+'''
+
+# Idle suspend on battery after 10 min, never on AC (screen still locks and turns off after 5 min).
+[tasks."setup:idle-suspend"]
+description = "Enable francois.idle plugin and battery-only idle suspend in ~/.config/omarchy/shell.json"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if command -v node >/dev/null 2>&1; then
+  node "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/omarchy/shell-idle-merge.mjs"
+fi
+'''
 
 # Hibernate at 5% battery: UPower's default suspend-then-hibernate at 2% came back at 1% and died.
 [tasks."setup:low-battery"]
