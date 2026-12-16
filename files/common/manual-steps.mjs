@@ -55,13 +55,15 @@ if (hasCmd("codex")) {
   });
 }
 
+let agyLoggedIn = true;
 if (hasCmd("agy")) {
   const agyDir = process.env.AGY_CONFIG_DIR || join(home, ".gemini", "antigravity-cli");
+  agyLoggedIn =
+    Boolean(process.env.GEMINI_API_KEY) ||
+    existsSync(join(agyDir, "antigravity-oauth-token"));
   checks.push({
     label: "Antigravity CLI (agy) login",
-    done:
-      Boolean(process.env.GEMINI_API_KEY) ||
-      existsSync(join(agyDir, "antigravity-oauth-token")),
+    done: agyLoggedIn,
     action: "agy login",
   });
 }
@@ -107,10 +109,14 @@ if (hasCmd("agy")) {
   accountChecks.push({
     label: "Antigravity account telemetry (once per Google account; already off for Workspace)",
     action: "agy -> /config -> Enable Telemetry: off",
+    // Cannot be read locally (stored on Google account); only show by default on
+    // fresh hosts before `agy login` so recurring `mise bootstrap --update` stays quiet.
+    showOnDefault: !agyLoggedIn,
   });
 }
 
 const pending = checks.filter((c) => !c.done);
+const pendingAccountChecks = accountChecks.filter((a) => a.showOnDefault);
 
 if (showAll) {
   console.log("Manual bootstrap checklist:");
@@ -121,12 +127,12 @@ if (showAll) {
   for (const a of accountChecks) {
     console.log(`  [!] ${a.label}  ->  ${a.action}`);
   }
-} else if (pending.length > 0 || accountChecks.length > 0) {
+} else if (pending.length > 0 || pendingAccountChecks.length > 0) {
   console.log("Manual steps remaining:");
   for (const c of pending) {
     console.log(`  [ ] ${c.label}  ->  ${c.action}`);
   }
-  for (const a of accountChecks) {
+  for (const a of pendingAccountChecks) {
     console.log(`  [!] ${a.label}  ->  ${a.action}`);
   }
 }
