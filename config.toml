@@ -14,10 +14,11 @@ minimum_release_age_excludes = ["agy", "claude", "codex", "npm:@getpaseo/cli", "
 [settings.ruby]
 compile = false
 
-# Leave CLI updates to mise so binaries never drift behind mise's back or shadow shims.
+# Keep global [env] minimal: only cross-tool standards and flags with no config-file key.
 [env]
+DO_NOT_TRACK = "1"
 AGY_CLI_DISABLE_AUTO_UPDATE = "true"
-DISABLE_AUTOUPDATER = "1"
+PI_SKIP_VERSION_CHECK = "1"
 
 [tools]
 agy = "latest"
@@ -31,8 +32,9 @@ ruby = "latest"
 "~/repos/estive" = { url = "https://github.com/fcatuhe/estive.git" }
 
 [tasks.bootstrap]
-description = "Run all setup:* tasks for this machine's active layers"
+description = "Run all setup:* tasks for this machine's active layers, then list pending manual steps"
 depends = ["setup:*"]
+depends_post = ["manual-steps"]
 
 [tasks."setup:estive"]
 description = "Link shared agent skills and Antigravity config from ~/repos/estive"
@@ -52,5 +54,25 @@ run = '''
 set -euo pipefail
 if command -v node >/dev/null 2>&1; then
   node "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/common/paseo-merge.mjs"
+fi
+'''
+
+[tasks."setup:agent-cli-defaults"]
+description = "Disable telemetry, surveys, tips, and marketing notices in Claude, Codex, agy, and Pi configs"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if command -v node >/dev/null 2>&1; then
+  node "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/common/agent-cli-defaults.mjs"
+fi
+'''
+
+[tasks."manual-steps"]
+description = "List manual post-bootstrap steps still pending on this machine (pass --all for full checklist)"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if command -v node >/dev/null 2>&1; then
+  node "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/common/manual-steps.mjs" "$@"
 fi
 '''

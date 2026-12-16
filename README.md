@@ -35,12 +35,19 @@ Re-apply after pushing changes:
 mise bootstrap --update
 ```
 
+Check manual post-bootstrap steps (also printed automatically at the end of `mise bootstrap`):
+
+```bash
+mise run manual-steps        # pending only
+mise run manual-steps --all  # full host checklist
+```
+
 ## Layout
 
 | File / Directory | Scope |
 | --- | --- |
 | `miserc.toml` | `[env_sets]` mapping every host (`fc-vps`, `azade-vps`, `fc-thinkpad`, `azade-thinkpad`, `fc-macbook-air`) to its layers |
-| `config.toml` | All 5 hosts: shared `mise` tools, auto-updater kill envs, common Paseo non-provider defaults, `~/repos/estive` + skills |
+| `config.toml` | All 5 hosts: shared `mise` tools, minimal cross-tool/auto-update `[env]`, quiet Claude/Codex/`agy`/Pi defaults, common Paseo non-provider defaults, `~/repos/estive` + skills, `manual-steps` checklist |
 | `config.vps.toml` | Debian 13 arm64 Hetzner VPSes: apt repos/pkgs, zram, sysstat, journald, `03:00`/`03:30`/`04:00` timers, `sshd AllowUsers`, `tailscale --operator`, Paseo systemd unit + Tailscale binding, plain `bash`, cleanup |
 | `config.workstation.toml` | Interactive workstations: `node`, `npm`, `agent-browser`, Paseo desktop shortcut tasks |
 | `config.omarchy.toml` | Omarchy Arch Linux: Bitwarden, Brave Origin, Paseo desktop tarball, Pyrenean goat branding, lid-close + battery idle suspend, UPower 5% hibernate |
