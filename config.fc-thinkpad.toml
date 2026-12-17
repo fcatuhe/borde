@@ -132,6 +132,18 @@ run = [
   'sudo install -m 644 "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/hosts/fc-thinkpad/brave-origin/metrics.json" /etc/brave/policies/managed/metrics.json',
 ]
 
+[tasks."setup:chrome"]
+description = "Install Chrome managed policy disabling AI features"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+src="${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/fc/chrome/disable-ai.json"
+dst="/etc/opt/chrome/policies/managed/disable-ai.json"
+if ! cmp -s "$src" "$dst" 2>/dev/null; then
+  sudo install -D -m 644 "$src" "$dst"
+fi
+'''
+
 [tasks."setup:color-scheme"]
 run = [
   'sudo install -D -m 644 "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/hosts/fc-thinkpad/dconf/profile/user" /etc/dconf/profile/user',

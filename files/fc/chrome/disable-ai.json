@@ -1,0 +1,21 @@
+{
+  "AIModeSettings": 1,
+  "AutofillGenAiSettings": 2,
+  "AutomatedPasswordChangeSettings": 2,
+  "BuiltInAIAPIsEnabled": false,
+  "ChromeSuggestionsSettings": 1,
+  "CreateThemesSettings": 2,
+  "DevToolsGenAiSettings": 2,
+  "GeminiActOnWebSettings": 1,
+  "GeminiChromeFileUploadSettings": 1,
+  "GeminiSettings": 1,
+  "GeminiSparkSettings": 1,
+  "GenAILocalFoundationalModelSettings": 1,
+  "HelpMeWriteSettings": 2,
+  "SearchContentSharingSettings": 1,
+  "SmartTabSharingSettings": 1,
+  "TabCompareSettings": 2,
+  "ThirdPartyAiChatSettings": 1,
+  "TryOnYouSettings": 2,
+  "VoiceTypingSettings": 2
+}

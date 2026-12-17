@@ -104,6 +104,20 @@ if (hasCmd("gog")) {
   });
 }
 
+if (
+  activeEnvs.has("fc-macbook-air") &&
+  process.platform === "darwin" &&
+  existsSync("/Applications/Google Chrome.app")
+) {
+  const res = spawnSync("profiles", ["list"], { encoding: "utf8" });
+  const installed = res.status === 0 && res.stdout.includes("dev.borde.chrome.disable-ai");
+  checks.push({
+    label: "Chrome disable-AI configuration profile",
+    done: installed,
+    action: "mise run chrome:disable-ai",
+  });
+}
+
 const accountChecks = [];
 if (hasCmd("agy")) {
   accountChecks.push({

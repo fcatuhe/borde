@@ -51,6 +51,17 @@ SKYBLIP_RAILS_DEVELOPMENT_KEY = "SKYBLIP_RAILS_DEVELOPMENT_KEY"
 "~/.zshenv" = { source = "files/hosts/fc-macbook-air/.zshenv" }
 "~/.zshrc" = { source = "files/hosts/fc-macbook-air/.zshrc" }
 
+[tasks."chrome:disable-ai"]
+description = "Open the Chrome disable-AI macOS configuration profile to install via System Settings"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+profile="${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/fc/chrome/disable-ai.mobileconfig"
+open "$profile"
+open "x-apple.systempreferences:com.apple.Profiles-Settings.extension"
+echo "Approve 'Google Chrome — Disable AI features' in System Settings > General > Device Management, then restart Chrome."
+'''
+
 [tasks."vscodium:layout"]
 description = "Apply the saved VSCodium sidebar and workbench layout on macOS (quit VSCodium first)"
 run = '''
