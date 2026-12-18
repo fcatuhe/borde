@@ -23,9 +23,29 @@ enabled = true
 
 # Managed policy disabling Chrome generative AI, Gemini, AI Mode, and local model downloads.
 [bootstrap.directories."/etc/opt/chrome/policies/managed"]
+[bootstrap.directories."/etc/brave/policies/managed"]
+[bootstrap.directories."/etc/dconf/profile"]
+[bootstrap.directories."/etc/dconf/db/local.d"]
+[bootstrap.directories."/etc/dconf/db/local.d/locks"]
 
 [bootstrap.files."/etc/opt/chrome/policies/managed/disable-ai.json"]
 source = "files/fc/chrome/disable-ai.json"
+mode = "0644"
+
+[bootstrap.files."/etc/brave/policies/managed/metrics.json"]
+source = "files/hosts/fc-thinkpad/brave-origin/metrics.json"
+mode = "0644"
+
+[bootstrap.files."/etc/dconf/profile/user"]
+source = "files/hosts/fc-thinkpad/dconf/profile/user"
+mode = "0644"
+
+[bootstrap.files."/etc/dconf/db/local.d/00-color-scheme"]
+source = "files/hosts/fc-thinkpad/dconf/db/local.d/00-color-scheme"
+mode = "0644"
+
+[bootstrap.files."/etc/dconf/db/local.d/locks/color-scheme"]
+source = "files/hosts/fc-thinkpad/dconf/db/local.d/locks/color-scheme"
 mode = "0644"
 
 # Personal repositories cloned under ~/repos before templates write key files into them.
@@ -136,16 +156,20 @@ done
 run = [
   "omarchy-install-browser brave-origin",
   "grep -q '^--enable-features=.*,BraveWebBluetoothAPI,WebBluetooth$' ~/.config/brave-origin-flags.conf || sed -i -E 's/^--enable-features=.*/&,BraveWebBluetoothAPI,WebBluetooth/' ~/.config/brave-origin-flags.conf",
-  'sudo install -m 644 "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/hosts/fc-thinkpad/brave-origin/metrics.json" /etc/brave/policies/managed/metrics.json',
 ]
 
 [tasks."setup:color-scheme"]
-run = [
-  'sudo install -D -m 644 "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/hosts/fc-thinkpad/dconf/profile/user" /etc/dconf/profile/user',
-  'sudo install -D -m 644 "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/hosts/fc-thinkpad/dconf/db/local.d/00-color-scheme" /etc/dconf/db/local.d/00-color-scheme',
-  'sudo install -D -m 644 "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/hosts/fc-thinkpad/dconf/db/local.d/locks/color-scheme" /etc/dconf/db/local.d/locks/color-scheme',
-  "sudo dconf update",
-]
+description = "Compile /etc/dconf/db/local when dconf source files are newer"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+db=/etc/dconf/db/local
+if [ ! -f "$db" ] \
+  || [ /etc/dconf/db/local.d/00-color-scheme -nt "$db" ] \
+  || [ /etc/dconf/db/local.d/locks/color-scheme -nt "$db" ]; then
+  sudo dconf update
+fi
+'''
 
 [tasks."setup:microsoft"]
 run = [

@@ -11,26 +11,25 @@ uv = "latest"
 [env]
 GOG_KEYRING_PASSWORD = ""
 
-[tasks."setup:authorized-keys"]
-description = "Ensure François's public SSH key is present in ~/.ssh/authorized_keys"
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-key="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMFiyh9/RtbSNMcP/6c/kWrJiZEY0UifmbairZxnvrDC francois"
-install -d -m 0700 "$HOME/.ssh"
-touch "$HOME/.ssh/authorized_keys"
-chmod 0600 "$HOME/.ssh/authorized_keys"
-grep -qxF "$key" "$HOME/.ssh/authorized_keys" || printf '%s\n' "$key" >> "$HOME/.ssh/authorized_keys"
-'''
+[dotfiles]
+"~/.pi/agent/settings.json/borde" = { source = "files/common/agent-cli/pi-settings.json", merge = true, permissions = "0600" }
+
+[bootstrap.ssh.authorized_keys.francois]
+mode = "ensure"
+keys = [
+  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMFiyh9/RtbSNMcP/6c/kWrJiZEY0UifmbairZxnvrDC francois",
+]
+
+[bootstrap.settings.git]
+user.name = "François Catuhe"
+user.email = "francois@hey.com"
+gpg.format = "ssh"
 
 [tasks."setup:git"]
-description = "Configure minimal signed git identity and temporary gh HTTPS credential helper on fc-vps"
+description = "Configure conditional SSH commit signing and temporary gh HTTPS credential helper on fc-vps"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-git config --global user.name "François Catuhe"
-git config --global user.email "francois@hey.com"
-git config --global gpg.format ssh
 if [ -f "$HOME/.ssh/id_ed25519.pub" ]; then
   git config --global user.signingkey "$HOME/.ssh/id_ed25519.pub"
   git config --global commit.gpgsign true

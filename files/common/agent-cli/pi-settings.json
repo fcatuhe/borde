@@ -1,0 +1,14 @@
+{
+  "enableAnalytics": false,
+  "quietStartup": true,
+  "collapseChangelog": true,
+  "warnings": {
+    "anthropicExtraUsage": false
+  },
+  "notices": {
+    "cacheMisses": false,
+    "cacheWarming": false,
+    "compactionCosts": false,
+    "reasoningDrops": false
+  }
+}

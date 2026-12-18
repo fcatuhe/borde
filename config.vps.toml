@@ -48,6 +48,7 @@ fingerprint = "6F71 F525 2828 41EE DAF8  51B4 2F59 B5F9 9B1B E0B4"
 [bootstrap.directories."/etc/systemd/system/sysstat-collect.timer.d"]
 [bootstrap.directories."/etc/systemd/journald.conf.d"]
 [bootstrap.directories."/etc/cloud/cloud.cfg.d"]
+[bootstrap.directories."/etc/ssh/sshd_config.d"]
 
 # Keep the configured hostname across Hetzner cloud-init reboots.
 [bootstrap.files."/etc/cloud/cloud.cfg.d/99-hostname.cfg"]
@@ -128,6 +129,18 @@ content = """
 vm.swappiness = 150
 vm.page-cluster = 0
 """
+notify = ["systemd-sysctl"]
+
+# Configure zram swap as min(100% RAM, 8 GiB).
+[bootstrap.files."/etc/default/zramswap"]
+template = true
+content = '''
+# Managed by borde: min(100% RAM, 8 GiB)
+ALGO=zstd
+{% set ram_mib = exec(command="awk '/^MemTotal:/ { printf \"%d\", $2 / 1024 }' /proc/meminfo") | int -%}
+{% if ram_mib <= 8192 %}PERCENT=100{% else %}SIZE=8192{% endif %}
+'''
+notify = ["zramswap"]
 
 # Uniform journal cap across CAX11 (40G) through CAX41 (320G).
 [bootstrap.files."/etc/systemd/journald.conf.d/99-borde.conf"]
@@ -136,6 +149,14 @@ content = """
 SystemMaxUse=256M
 MaxRetentionSec=1month
 """
+notify = ["systemd-journald"]
+
+# Restrict SSH login to the current admin user.
+[bootstrap.files."/etc/ssh/sshd_config.d/10-allow-users.conf"]
+template = true
+content = "AllowUsers {{ env.USER }}\n"
+mode = "0644"
+notify = ["ssh"]
 
 # Keeps 28 days of system activity (read with `sar`) to size servers from actual RAM/CPU/stall history.
 [bootstrap.files."/etc/sysstat/sysstat"]
@@ -175,6 +196,34 @@ on_change = "restart"
 
 [bootstrap.services.zramswap]
 enabled = true
+on_change = "restart"
+
+[bootstrap.services."systemd-sysctl"]
+state = "running"
+enabled = false
+on_change = "restart"
+
+[bootstrap.services."systemd-journald"]
+state = "running"
+enabled = false
+on_change = "restart"
+
+[bootstrap.services.ssh]
+on_change = "reload"
+restart_when = { run = "sudo sshd -t", timeout = "10s", on_timeout = "fail" }
+
+# Mask tmp.mount so /tmp uses the root filesystem instead of tmpfs.
+[bootstrap.services."tmp.mount"]
+state = "stopped"
+enabled = false
+masked = true
+
+# Ensure ~/.local/bin precedes mise bash activation in ~/.bashrc.
+[dotfiles]
+"~/.bashrc/local-bin" = { line = 'export PATH="$HOME/.local/bin:$PATH"', position = "prepend" }
+
+[bootstrap.mise_shell_activate]
+bashrc = true
 
 # --- User systemd units (managed under ~/.config/systemd/user/dev.mise.*) ---
 
@@ -207,60 +256,6 @@ unit = "mise-upgrade"
 
 # --- VPS setup tasks ---
 
-[tasks."setup:zram"]
-description = "Configure zram swap as min(100% RAM, 8 GiB) and reload sysctl"
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-
-ram_mib=$(awk '/^MemTotal:/ { printf "%d", $2 / 1024 }' /proc/meminfo)
-if [ "$ram_mib" -le 8192 ]; then
-  desired=$(cat <<'EOF'
-# Managed by borde: min(100% RAM, 8 GiB)
-ALGO=zstd
-PERCENT=100
-EOF
-)
-else
-  desired=$(cat <<'EOF'
-# Managed by borde: min(100% RAM, 8 GiB)
-ALGO=zstd
-SIZE=8192
-EOF
-)
-fi
-
-current=$(cat /etc/default/zramswap 2>/dev/null || true)
-if [ "$current" != "$desired" ]; then
-  printf '%s\n' "$desired" | sudo tee /etc/default/zramswap >/dev/null
-  sudo systemctl restart zramswap
-fi
-
-swappiness=$(cat /proc/sys/vm/swappiness)
-page_cluster=$(cat /proc/sys/vm/page-cluster)
-if [ "$swappiness" != "150" ] || [ "$page_cluster" != "0" ]; then
-  sudo sysctl --system >/dev/null
-fi
-'''
-
-[tasks."setup:tmp-mount"]
-description = "Mask tmp.mount so /tmp uses the root filesystem instead of tmpfs"
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-if [ "$(systemctl is-enabled tmp.mount 2>/dev/null || true)" != "masked" ]; then
-  sudo systemctl mask tmp.mount
-fi
-'''
-
-[tasks."setup:journald"]
-description = "Reload systemd-journald so the drop-in cap takes effect"
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-sudo systemctl restart systemd-journald
-'''
-
 [tasks."setup:linger"]
 description = "Enable systemd user lingering so user timers and Paseo run without a login session"
 run = '''
@@ -268,22 +263,6 @@ run = '''
 set -euo pipefail
 if [ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null || true)" != "yes" ]; then
   sudo loginctl enable-linger "$USER"
-fi
-'''
-
-[tasks."setup:sshd-allow-users"]
-description = "Restrict SSH login to the current admin user via sshd_config.d/10-allow-users.conf"
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-desired="AllowUsers $USER"
-file="/etc/ssh/sshd_config.d/10-allow-users.conf"
-current=$(cat "$file" 2>/dev/null || true)
-if [ "$current" != "$desired" ]; then
-  printf '%s\n' "$desired" | sudo tee "$file" >/dev/null
-  sudo chmod 0644 "$file"
-  sudo sshd -t
-  sudo systemctl reload ssh
 fi
 '''
 
@@ -328,24 +307,6 @@ if [ "$cur_hosts" != "$desired_hosts" ] || [ "$cur_listen" != "$desired_listen" 
     '.daemon = ((.daemon // {}) + {hostnames: $h, listen: $l})' "$cfg" > "$tmp"
   mv "$tmp" "$cfg"
   chmod 0600 "$cfg"
-fi
-'''
-
-[tasks."setup:bash"]
-description = "Ensure ~/.local/bin and mise bash activation are configured in ~/.bashrc"
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-touch "$HOME/.bashrc"
-if ! grep -qF 'export PATH="$HOME/.local/bin:$PATH"' "$HOME/.bashrc"; then
-  if grep -qF 'mise activate bash' "$HOME/.bashrc"; then
-    sed -i '/mise activate bash/i export PATH="$HOME/.local/bin:$PATH"' "$HOME/.bashrc"
-  else
-    printf '\nexport PATH="$HOME/.local/bin:$PATH"\n' >> "$HOME/.bashrc"
-  fi
-fi
-if ! grep -qF 'mise activate bash' "$HOME/.bashrc"; then
-  printf 'eval "$(~/.local/bin/mise activate bash)"\n' >> "$HOME/.bashrc"
 fi
 '''
 

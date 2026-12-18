@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "daemon": {
+    "mcp": {
+      "injectIntoAgents": true
+    },
+    "usage": {
+      "enabled": true
+    },
+    "browserTools": {
+      "enabled": true
+    },
+    "autoArchiveAfterMerge": true,
+    "relay": {
+      "enabled": false
+    }
+  },
+  "app": {
+    "baseUrl": "https://app.paseo.sh"
+  },
+  "pluginsEnabled": true,
+  "agents": {
+    "resumeOnStartup": true
+  }
+}

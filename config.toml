@@ -31,6 +31,14 @@ ruby = "latest"
 [bootstrap.repos]
 "~/repos/estive" = { url = "https://github.com/fcatuhe/estive.git" }
 
+# Merge shared defaults into host-managed JSON/TOML configs without clobbering host-local keys.
+# Note: Antigravity's Enable Telemetry toggle lives on the Google account (checked in manual-steps).
+[dotfiles]
+"~/.paseo/config.json/borde" = { source = "files/common/paseo-defaults.json", merge = true, permissions = "0600" }
+"~/.claude/settings.json/borde" = { source = "files/common/agent-cli/claude-settings.json", merge = true, permissions = "0600" }
+"~/.codex/config.toml/borde" = { source = "files/common/agent-cli/codex-config.toml", merge = true, permissions = "0600" }
+"~/.gemini/antigravity-cli/settings.json/borde" = { source = "files/common/agent-cli/agy-settings.json", merge = true, permissions = "0600" }
+
 [tasks.bootstrap]
 description = "Run all setup:* tasks for this machine's active layers, then list pending manual steps"
 depends = ["setup:*"]
@@ -44,26 +52,6 @@ set -euo pipefail
 if [ -d "$HOME/repos/estive" ]; then
   mise trust --quiet "$HOME/repos/estive"
   mise -C "$HOME/repos/estive" dot apply -y ~/.agents/skills ~/.gemini/config/skills.json
-fi
-'''
-
-[tasks."setup:paseo-defaults"]
-description = "Merge common non-provider Paseo defaults into ~/.paseo/config.json"
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-if command -v node >/dev/null 2>&1; then
-  node "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/common/paseo-merge.mjs"
-fi
-'''
-
-[tasks."setup:agent-cli-defaults"]
-description = "Disable telemetry, surveys, tips, and marketing notices in Claude, Codex, agy, and Pi configs"
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-if command -v node >/dev/null 2>&1; then
-  node "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/common/agent-cli-defaults.mjs"
 fi
 '''
 
