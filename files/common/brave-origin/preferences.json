@@ -13,9 +13,7 @@
   "payments": { "can_make_payment_enabled": false },
   "safebrowsing": { "scout_reporting_enabled": false },
   "profile": {
-    "password_manager_leak_detection": false,
-    "cookie_controls_mode": 1,
-    "default_content_setting_values": { "cookies": 1, "anti_abuse": 2 }
+    "password_manager_leak_detection": false
   },
   "browser": {
     "enable_spellchecking": false,

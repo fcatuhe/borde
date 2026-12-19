@@ -11,6 +11,7 @@ btop = "latest"
 "pacman:brave-origin-bin" = "latest"
 
 [dotfiles]
+"~/.agent-browser/config.json" = { source = "files/common/.agent-browser/config.json" }
 "~/.config/omarchy/branding/about.txt" = { source = "files/omarchy/.config/omarchy/branding/about.txt" }
 "~/.config/omarchy/branding/screensaver.txt" = { source = "files/omarchy/.config/omarchy/branding/screensaver.txt" }
 "~/.config/omarchy/plugins/francois.idle/IdleModel.js" = { source = "files/omarchy/.config/omarchy/plugins/francois.idle/IdleModel.js" }

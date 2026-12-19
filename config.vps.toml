@@ -2,9 +2,16 @@
 
 [tools]
 btop = "latest"
+"npm:agent-browser" = "latest"
 "npm:@getpaseo/cli" = "latest"
 
 # --- Apt repositories (added before packages) ---
+
+[bootstrap.apt.sources.brave]
+uris = "https://brave-browser-apt-release.s3.brave.com"
+suites = "stable"
+key = "https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg"
+fingerprint = "DBF1 A116 C220 B8C7 164F  9823 0686 B784 2003 8257"
 
 [bootstrap.apt.sources.tailscale]
 uris = "https://pkgs.tailscale.com/stable/debian"
@@ -20,6 +27,7 @@ fingerprint = "6F71 F525 2828 41EE DAF8  51B4 2F59 B5F9 9B1B E0B4"
 # --- Base OS packages ---
 
 [bootstrap.packages]
+"apt:brave-origin" = "latest"
 "apt:build-essential" = "latest"
 "apt:ca-certificates" = "latest"
 "apt:curl" = "latest"
@@ -32,11 +40,15 @@ fingerprint = "6F71 F525 2828 41EE DAF8  51B4 2F59 B5F9 9B1B E0B4"
 "apt:libyaml-dev" = "latest"
 "apt:needrestart" = "latest"
 "apt:nodejs" = "latest"
+"apt:openbox" = "latest"
 "apt:rsync" = "latest"
 "apt:sysstat" = "latest"
 "apt:tailscale" = "latest"
 "apt:unattended-upgrades" = "latest"
 "apt:unzip" = "latest"
+"apt:x11vnc" = "latest"
+"apt:xauth" = "latest"
+"apt:xvfb" = "latest"
 "apt:zlib1g-dev" = "latest"
 "apt:zram-tools" = "latest"
 "apt:zstd" = "latest"
@@ -218,9 +230,11 @@ state = "stopped"
 enabled = false
 masked = true
 
-# Ensure ~/.local/bin precedes mise bash activation in ~/.bashrc.
+# Ensure ~/.local/bin precedes mise bash activation in ~/.bashrc, and configure attached-CDP agent-browser.
 [dotfiles]
 "~/.bashrc/local-bin" = { line = 'export PATH="$HOME/.local/bin:$PATH"', position = "prepend" }
+"~/.agent-browser/config.json" = { source = "files/common/.agent-browser/config.json" }
+"~/.agent-browser/keeper.html" = { source = "files/common/.agent-browser/keeper.html" }
 
 [bootstrap.mise_shell_activate]
 bashrc = true
@@ -235,6 +249,31 @@ exec_start = "%h/.local/share/mise/shims/paseo daemon run"
 restart = "always"
 restart_sec = "3"
 environment = { PATH = "%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin", SHELL = "/bin/bash" }
+
+[bootstrap.linux.systemd.units.xvfb]
+description = "Virtual X11 display :99 for headed browsers"
+exec_start = "/usr/bin/Xvfb :99 -screen 0 1440x900x24 -nolisten tcp -ac"
+restart = "always"
+restart_sec = "2"
+
+[bootstrap.linux.systemd.units.openbox]
+description = "Window manager for virtual X11 display :99"
+after = ["dev.mise.xvfb.service"]
+wants = ["dev.mise.xvfb.service"]
+exec_start = "/bin/sh -c 'for _ in $(seq 1 50); do [ -S /tmp/.X11-unix/X99 ] && break; sleep 0.1; done; exec /usr/bin/openbox'"
+restart = "always"
+restart_sec = "2"
+environment = { DISPLAY = ":99" }
+
+# Launch the binary directly (not the bash wrapper) so systemd owns MainPID cleanly.
+[bootstrap.linux.systemd.units.brave-origin]
+description = "Headed Brave Origin on virtual X11 display :99 with local CDP"
+after = ["dev.mise.openbox.service"]
+wants = ["dev.mise.openbox.service"]
+exec_start = "/opt/brave.com/brave-origin/brave --remote-debugging-port=9222 --remote-debugging-address=127.0.0.1 --user-data-dir=%h/.config/BraveSoftware/Brave-Origin-Vps --start-maximized --window-position=0,0 --window-size=1440,900 --no-first-run --no-default-browser-check file://%h/.agent-browser/keeper.html"
+restart = "always"
+restart_sec = "3"
+environment = { DISPLAY = ":99", CHROME_VERSION_EXTRA = "stable", GNOME_DISABLE_CRASH_DIALOG = "SET_BY_GOOGLE_CHROME" }
 
 # Upgrades mise itself and global tools at 04:00 Paris (+5m), then restarts Paseo if the running daemon lags behind.
 [bootstrap.linux.systemd.units.mise-upgrade]
@@ -255,6 +294,48 @@ persistent = true
 unit = "mise-upgrade"
 
 # --- VPS setup tasks ---
+
+[tasks."setup:brave-origin-vps"]
+description = "Seed shared Brave Origin quiet/RAM/free-tier preferences into Brave-Origin-Vps on first setup"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+profile="$HOME/.config/BraveSoftware/Brave-Origin-Vps"
+local_state="$profile/Local State"
+if [ -f "$local_state" ] && jq -e '.brave.origin.free_tier_accepted == true' "$local_state" >/dev/null 2>&1; then
+  exit 0
+fi
+was_active=0
+if systemctl --user is-active --quiet dev.mise.brave-origin.service 2>/dev/null; then
+  was_active=1
+  systemctl --user stop dev.mise.brave-origin.service
+fi
+node "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/common/brave-origin-apply.mjs" \
+  "$profile" \
+  "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/common/brave-origin"
+if [ "$was_active" = 1 ]; then
+  systemctl --user start dev.mise.brave-origin.service
+fi
+'''
+
+[tasks."brave-origin:apply"]
+description = "Merge shared Brave Origin preferences into Brave-Origin-Vps and restart the service"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+profile="$HOME/.config/BraveSoftware/Brave-Origin-Vps"
+was_active=0
+if systemctl --user is-active --quiet dev.mise.brave-origin.service 2>/dev/null; then
+  was_active=1
+  systemctl --user stop dev.mise.brave-origin.service
+fi
+node "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/common/brave-origin-apply.mjs" \
+  "$profile" \
+  "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/common/brave-origin"
+if [ "$was_active" = 1 ]; then
+  systemctl --user start dev.mise.brave-origin.service
+fi
+'''
 
 [tasks."setup:linger"]
 description = "Enable systemd user lingering so user timers and Paseo run without a login session"
