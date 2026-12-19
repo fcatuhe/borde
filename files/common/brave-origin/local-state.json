@@ -8,6 +8,9 @@
   },
   "user_experience_metrics": { "reporting_enabled": false },
   "brave": {
+    "origin": {
+      "free_tier_accepted": true
+    },
     "ad_block": {
       "checked_all_default_regions": true,
       "regional_filters": {

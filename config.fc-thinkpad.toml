@@ -131,31 +131,21 @@ run = '''
 '''
 
 [tasks."brave-origin:apply"]
-description = "Merge the settings Brave Sync skips into the Brave Origin profile, effective at next launch"
+description = "Merge shared and fc-thinkpad Brave Origin preferences into Brave-Origin (quit Brave first)"
 run = '''
-set -e
-profile=~/.config/BraveSoftware/Brave-Origin
-lock=$(readlink "$profile/SingletonLock" || true)
-if [ -n "$lock" ] && kill -0 "${lock##*-}" 2> /dev/null; then
-  echo "brave-origin:apply: quit Brave Origin first, it writes its preferences back on exit" >&2
-  exit 1
-fi
-if [ ! -f "$profile/Default/Preferences" ]; then
-  echo "brave-origin:apply: launch Brave Origin once first, to create its profile" >&2
-  exit 1
-fi
-umask 077
-for pair in "Default/Preferences:brave-origin/preferences.json" "Local State:brave-origin/local-state.json"; do
-  target="$profile/${pair%%:*}"
-  jq -s '.[0] * .[1]' "$target" "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/hosts/fc-thinkpad/${pair#*:}" > "$target.tmp"
-  mv "$target.tmp" "$target"
-done
+#!/usr/bin/env bash
+set -euo pipefail
+node "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/common/brave-origin-apply.mjs" \
+  "$HOME/.config/BraveSoftware/Brave-Origin" \
+  "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/common/brave-origin" \
+  "${MISE_CONFIG_DIR:-$HOME/.config/mise}/files/hosts/fc-thinkpad/brave-origin"
 '''
 
 [tasks."setup:brave-origin"]
 run = [
   "omarchy-install-browser brave-origin",
   "grep -q '^--enable-features=.*,BraveWebBluetoothAPI,WebBluetooth$' ~/.config/brave-origin-flags.conf || sed -i -E 's/^--enable-features=.*/&,BraveWebBluetoothAPI,WebBluetooth/' ~/.config/brave-origin-flags.conf",
+  "grep -q '^--remote-debugging-port=' ~/.config/brave-origin-flags.conf || printf '\\n--remote-debugging-port=9222\\n' >> ~/.config/brave-origin-flags.conf",
 ]
 
 [tasks."setup:color-scheme"]
