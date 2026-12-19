@@ -235,6 +235,7 @@ masked = true
 "~/.bashrc/local-bin" = { line = 'export PATH="$HOME/.local/bin:$PATH"', position = "prepend" }
 "~/.agent-browser/config.json" = { source = "files/common/.agent-browser/config.json" }
 "~/.agent-browser/keeper.html" = { source = "files/common/.agent-browser/keeper.html" }
+"~/.config/openbox/rc.xml" = { source = "files/vps/.config/openbox/rc.xml" }
 
 [bootstrap.mise_shell_activate]
 bashrc = true
