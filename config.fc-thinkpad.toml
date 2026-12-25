@@ -92,6 +92,7 @@ SKYBLIP_RAILS_DEVELOPMENT_KEY = "SKYBLIP_RAILS_DEVELOPMENT_KEY"
 "~/.config/hypr/bindings.lua" = { source = "files/hosts/fc-thinkpad/.config/hypr/bindings.lua" }
 "~/.config/hypr/hyprland.lua" = { source = "files/hosts/fc-thinkpad/.config/hypr/hyprland.lua" }
 "~/.config/hypr/input.lua" = { source = "files/hosts/fc-thinkpad/.config/hypr/input.lua" }
+"~/.config/hypr/layout.lua" = { source = "files/hosts/fc-thinkpad/.config/hypr/layout.lua" }
 "~/.config/hypr/looknfeel.lua" = { source = "files/hosts/fc-thinkpad/.config/hypr/looknfeel.lua" }
 "~/.config/hypr/monitors.lua" = { source = "files/hosts/fc-thinkpad/.config/hypr/monitors.lua", mode = "copy" }
 "~/.config/mimeapps.list" = { source = "files/hosts/fc-thinkpad/.config/mimeapps.list", mode = "copy" }

@@ -21,6 +21,7 @@ require("hypr.input")
 require("hypr.bindings")
 require("hypr.looknfeel")
 require("hypr.autostart")
+require("hypr.layout")
 
 -- Toggle config flags dynamically.
 require("default.hypr.toggles")
