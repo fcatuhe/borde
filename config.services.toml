@@ -28,6 +28,17 @@ fingerprint = "9DC8 5822 9FC7 DD38 854A  E2D8 8D81 803C 0EBF CD88"
 "apt:fail2ban" = "latest"
 "apt:ufw" = "latest"
 
+# Upgrade Docker with Debian while keeping unattended reboots off on service hosts.
+[bootstrap.files."/etc/apt/apt.conf.d/51unattended-upgrades-local"]
+content = """
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Docker";
+};
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+"""
+
 [bootstrap.directories."/etc/docker"]
 
 [bootstrap.files."/etc/docker/daemon.json"]

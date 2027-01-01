@@ -5,6 +5,12 @@
 # SMTP, SMTPS, Submission, IMAPS, ManageSieve
 UFW_ALLOW_TCP_PORTS = "25 465 587 993 4190"
 
+# Hardcode debian so running bootstrap as root can never lock out SSH alongside PermitRootLogin no.
+[bootstrap.files."/etc/ssh/sshd_config.d/10-allow-users.conf"]
+content = "AllowUsers debian\n"
+mode = "0644"
+notify = ["ssh"]
+
 # Authoritative authorized_keys so removing a deploy key revokes SSH access on the next bootstrap.
 [bootstrap.ssh.authorized_keys.debian]
 mode = "exact"
@@ -45,21 +51,31 @@ source = "files/hosts/crooz/stacks/mail/.env.bulwark.example"
 mode = "0644"
 
 [tasks."setup:stacks"]
-description = "Create stack data dirs and external web Docker network, and reload Caddy if already running"
+description = "Create stack data dirs with container UIDs, IPv6-enabled web network, and reload Caddy if running"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 
-sudo install -d -o "$USER" -g "$USER" -m 0755 \
+# Caddy runs as root inside the container.
+sudo install -d -o root -g root -m 0755 \
   /opt/stacks/caddy/data \
-  /opt/stacks/caddy/config \
-  /opt/stacks/mail/stalwart-data \
+  /opt/stacks/caddy/config
+
+# Match each non-root container UID: Stalwart (2000), Pocket ID v3 (65532), Bulwark (1001).
+sudo install -d -o 2000 -g 2000 -m 0750 \
+  /opt/stacks/mail/stalwart-etc \
+  /opt/stacks/mail/stalwart-data
+
+sudo install -d -o 65532 -g 65532 -m 0750 \
   /opt/stacks/mail/pocket-id-data \
-  /opt/stacks/mail/pocket-id-cache \
+  /opt/stacks/mail/pocket-id-cache
+
+sudo install -d -o 1001 -g 1001 -m 0750 \
   /opt/stacks/mail/bulwark-data
 
 if command -v docker >/dev/null 2>&1; then
-  sudo docker network inspect web >/dev/null 2>&1 || sudo docker network create web
+  # Create dual-stack IPv6 network so Caddy and Stalwart see real IPv6 client addresses.
+  sudo docker network inspect web >/dev/null 2>&1 || sudo docker network create --ipv6 web
   if sudo docker ps --format '{{.Names}}' | grep -qx caddy; then
     sudo docker exec caddy caddy validate --config /etc/caddy/Caddyfile >/dev/null
     sudo docker exec caddy caddy reload --config /etc/caddy/Caddyfile
@@ -72,7 +88,7 @@ description = "Start or update the Caddy reverse proxy stack on crooz"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-test -f /opt/stacks/caddy/.env || { echo "Missing /opt/stacks/caddy/.env (copy from .env.example)" >&2; exit 1; }
+test -f /opt/stacks/caddy/.env || { echo "Missing /opt/stacks/caddy/.env (install -m 0600 from .env.example)" >&2; exit 1; }
 docker compose -f /opt/stacks/caddy/compose.yaml up -d
 '''
 
@@ -91,7 +107,7 @@ run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 for env_file in /opt/stacks/mail/.env.pocket-id /opt/stacks/mail/.env.bulwark; do
-  test -f "$env_file" || { echo "Missing ${env_file} (copy from ${env_file}.example)" >&2; exit 1; }
+  test -f "$env_file" || { echo "Missing ${env_file} (install -m 0600 from ${env_file}.example)" >&2; exit 1; }
 done
 docker compose -f /opt/stacks/mail/compose.yaml up -d
 '''
