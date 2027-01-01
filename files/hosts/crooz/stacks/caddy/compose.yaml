@@ -1,0 +1,32 @@
+# Caddy reverse proxy + automatic TLS (Let's Encrypt) for crooz.
+#
+# Reads ACME_EMAIL from .env.
+# Mounts ./etc as a directory so atomic Caddyfile updates never orphan container inodes.
+# Reload after editing Caddyfile:
+#   mise run caddy:reload
+services:
+  caddy:
+    image: caddy:2.11.8-alpine
+    container_name: caddy
+    restart: unless-stopped
+    # Dual-stack IPv4 and IPv6 so unproxied domains (skyblip.eu, mx.crooz.club) work over AAAA.
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    env_file:
+      - .env
+    volumes:
+      - ./etc:/etc/caddy:ro
+      - ./data:/data
+      - ./config:/config
+    networks: [web]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  web:
+    external: true

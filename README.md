@@ -1,6 +1,6 @@
 # borde
 
-Declarative `mise bootstrap` configuration for all machines (`vps` + `workstation` across Debian 13 arm64, Omarchy Arch Linux, and macOS). Pairs with [estive](https://github.com/fcatuhe/estive) for Paseo plugins and shared agent skills.
+Declarative `mise bootstrap` configuration for all machines (`workstation`, `agent`, and `services` across Debian 13 arm64, Omarchy Arch Linux, and macOS). Pairs with [estive](https://github.com/fcatuhe/estive) for Paseo plugins and shared agent skills.
 
 ## Bootstrap any machine
 
@@ -46,14 +46,17 @@ mise run manual-steps --all  # full host checklist
 
 | File / Directory | Scope |
 | --- | --- |
-| `miserc.toml` | `[env_sets]` mapping every host (`fc-vps`, `azade-vps`, `fc-thinkpad`, `azade-thinkpad`, `fc-macbook-air`) to its layers |
-| `config.toml` | All 5 hosts: shared `mise` tools, minimal cross-tool/auto-update `[env]`, quiet Claude/Codex/`agy`/Pi defaults, common Paseo non-provider defaults, `~/repos/estive` + skills, `manual-steps` checklist |
-| `config.vps.toml` | Debian 13 arm64 Hetzner VPSes: apt repos/pkgs, zram, sysstat, journald, `03:00`/`03:30`/`04:00` timers, `sshd AllowUsers`, `tailscale --operator`, Paseo systemd unit + Tailscale binding, plain `bash`, cleanup |
+| `miserc.toml` | `[env_sets]` mapping every host (`fc-vps`, `azade-vps`, `crooz`, `fc-thinkpad`, `azade-thinkpad`, `fc-macbook-air`) to its layers |
+| `config.toml` | All hosts: `experimental = true`, `DO_NOT_TRACK`, `bootstrap` and `manual-steps` tasks |
+| `config.dev.toml` | Developer and agent hosts (`workstation` + `agent`): shared `mise` tools (`agy`, `claude`, `codex`, `gdu`, `gh`, `ruby`), `~/repos/estive` + skills, shared Paseo/Claude/Codex/Agy defaults |
+| `config.server.toml` | All Linux servers (`agent` + `services`): base apt pkgs, zram, sysstat, journald cap, masked `tmp.mount`, `99-hostname.cfg`, `unattended-upgrades` (no auto-reboot by default), `sshd AllowUsers`, plain `bash` |
+| `config.agent.toml` | Headless Debian 13 arm64 agent hosts (`fc-vps`, `azade-vps`): Brave Origin + Xvfb + Openbox, Node 26, Tailscale, Bubblewrap/Airial, Paseo systemd unit, Bitwarden `systemd-creds`, 03:30 auto-reboot, cleanup |
+| `config.services.toml` | Public Docker service servers (`crooz`, later `patoumatic`): Docker CE + daemon log/live-restore config, `ufw`, `fail2ban`, SSH hardening |
 | `config.workstation.toml` | Interactive workstations: `node`, `npm`, `agent-browser`, Paseo desktop shortcut tasks |
 | `config.omarchy.toml` | Omarchy Arch Linux: Bitwarden, Brave Origin, Paseo desktop tarball, Pyrenean goat branding, lid-close + battery idle suspend, UPower 5% hibernate |
 | `config.macos.toml` | macOS: Homebrew casks, Ghostty, VSCodium, macOS keyboard/dock/hotkey defaults |
-| `config.<host>.toml` | Per-host tools, dotfiles, `authorized_keys`, git signing, Bitwarden/Airial setup |
-| `files/` | Tracked dotfiles and templates mirrored cleanly by layer (`common/`, `workstation/`, `omarchy/`, `macos/`, `fc/`, `hosts/<host>/`) |
+| `config.<host>.toml` | Per-host tools, dotfiles, `authorized_keys`, git signing, Bitwarden/Airial, or Docker stacks (`crooz`) |
+| `files/` | Tracked dotfiles, templates, and stacks mirrored by layer (`common/`, `agent/`, `workstation/`, `omarchy/`, `macos/`, `fc/`, `hosts/<host>/`) |
 
 ## Secrets & Credentials
 

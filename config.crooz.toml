@@ -1,0 +1,113 @@
+# Host-specific configuration for crooz (activated via `-E crooz --save-env`).
+# Runs Caddy in front of kamal-proxy (crooz, skyblip, postitlovers) plus Stalwart + Pocket ID + Bulwark.
+
+[env]
+# SMTP, SMTPS, Submission, IMAPS, ManageSieve
+UFW_ALLOW_TCP_PORTS = "25 465 587 993 4190"
+
+# Hardcode debian so running bootstrap as root can never lock out SSH alongside PermitRootLogin no.
+[bootstrap.files."/etc/ssh/sshd_config.d/10-allow-users.conf"]
+content = "AllowUsers debian\n"
+mode = "0644"
+notify = ["ssh"]
+
+# Authoritative authorized_keys so removing a deploy key revokes SSH access on the next bootstrap.
+[bootstrap.ssh.authorized_keys.debian]
+mode = "exact"
+keys = [
+  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMFiyh9/RtbSNMcP/6c/kWrJiZEY0UifmbairZxnvrDC francois",
+  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICL3siUdZrL3mMbCGangJdw6GlZCPG4Vs3kUnps9kXau crooz-github-actions",
+  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJEXp4y4lHh9eRSlE6AMaR8SqFwI5acQIWUFGV3iiiv8 skyblip-github-actions",
+  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJVxe7+otGsC5AkJddrNZ4qzN6pW3ShxmK1+4i5bBjGU postitlovers-github-actions",
+]
+
+[bootstrap.directories."/opt/stacks"]
+[bootstrap.directories."/opt/stacks/caddy"]
+[bootstrap.directories."/opt/stacks/caddy/etc"]
+[bootstrap.directories."/opt/stacks/mail"]
+
+[bootstrap.files."/opt/stacks/caddy/compose.yaml"]
+source = "files/hosts/crooz/stacks/caddy/compose.yaml"
+mode = "0644"
+
+[bootstrap.files."/opt/stacks/caddy/etc/Caddyfile"]
+source = "files/hosts/crooz/stacks/caddy/etc/Caddyfile"
+mode = "0644"
+
+[bootstrap.files."/opt/stacks/caddy/.env.example"]
+source = "files/hosts/crooz/stacks/caddy/.env.example"
+mode = "0644"
+
+[bootstrap.files."/opt/stacks/mail/compose.yaml"]
+source = "files/hosts/crooz/stacks/mail/compose.yaml"
+mode = "0644"
+
+[bootstrap.files."/opt/stacks/mail/.env.pocket-id.example"]
+source = "files/hosts/crooz/stacks/mail/.env.pocket-id.example"
+mode = "0644"
+
+[bootstrap.files."/opt/stacks/mail/.env.bulwark.example"]
+source = "files/hosts/crooz/stacks/mail/.env.bulwark.example"
+mode = "0644"
+
+[tasks."setup:stacks"]
+description = "Create stack data dirs with container UIDs, IPv6-enabled web network, and reload Caddy if running"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Caddy runs as root inside the container.
+sudo install -d -o root -g root -m 0755 \
+  /opt/stacks/caddy/data \
+  /opt/stacks/caddy/config
+
+# Match each non-root container UID: Stalwart (2000), Pocket ID v3 (65532), Bulwark (1001).
+sudo install -d -o 2000 -g 2000 -m 0750 \
+  /opt/stacks/mail/stalwart-etc \
+  /opt/stacks/mail/stalwart-data
+
+sudo install -d -o 65532 -g 65532 -m 0750 \
+  /opt/stacks/mail/pocket-id-data \
+  /opt/stacks/mail/pocket-id-cache
+
+sudo install -d -o 1001 -g 1001 -m 0750 \
+  /opt/stacks/mail/bulwark-data
+
+if command -v docker >/dev/null 2>&1; then
+  # Create dual-stack IPv6 network so Caddy and Stalwart see real IPv6 client addresses.
+  sudo docker network inspect web >/dev/null 2>&1 || sudo docker network create --ipv6 web
+  if sudo docker ps --format '{{.Names}}' | grep -qx caddy; then
+    sudo docker exec caddy caddy validate --config /etc/caddy/Caddyfile >/dev/null
+    sudo docker exec caddy caddy reload --config /etc/caddy/Caddyfile
+  fi
+fi
+'''
+
+[tasks."caddy:up"]
+description = "Start or update the Caddy reverse proxy stack on crooz"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+test -f /opt/stacks/caddy/.env || { echo "Missing /opt/stacks/caddy/.env (install -m 0600 from .env.example)" >&2; exit 1; }
+docker compose -f /opt/stacks/caddy/compose.yaml up -d
+'''
+
+[tasks."caddy:reload"]
+description = "Validate and reload Caddyfile inside the running Caddy container"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+docker exec caddy caddy validate --config /etc/caddy/Caddyfile
+docker exec caddy caddy reload --config /etc/caddy/Caddyfile
+'''
+
+[tasks."mail:up"]
+description = "Start or update the Stalwart + Pocket ID + Bulwark stack on crooz"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+for env_file in /opt/stacks/mail/.env.pocket-id /opt/stacks/mail/.env.bulwark; do
+  test -f "$env_file" || { echo "Missing ${env_file} (install -m 0600 from ${env_file}.example)" >&2; exit 1; }
+done
+docker compose -f /opt/stacks/mail/compose.yaml up -d
+'''

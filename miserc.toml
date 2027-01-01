@@ -1,11 +1,12 @@
-# Host profiles composed from role + OS + host layers.
+# Host profiles composed from base + role + OS + host layers.
 # Usage on any machine:
 #   mise bootstrap --from https://github.com/fcatuhe/borde.git --from-dir ~/repos/borde --config-dir . -E "$(hostname -s)" --save-env
 
 [env_sets]
-fc-vps = ["vps", "fc-vps"]
-azade-vps = ["vps", "azade-vps"]
-fc-thinkpad = ["workstation", "omarchy", "fc-thinkpad"]
-azade-thinkpad = ["workstation", "omarchy", "azade-thinkpad"]
-fc-macbook-air = ["workstation", "macos", "fc-macbook-air"]
-FC-MacBook-Air = ["workstation", "macos", "fc-macbook-air"]
+fc-vps = ["server", "dev", "agent", "fc-vps"]
+azade-vps = ["server", "dev", "agent", "azade-vps"]
+crooz = ["server", "services", "crooz"]
+fc-thinkpad = ["dev", "workstation", "omarchy", "fc-thinkpad"]
+azade-thinkpad = ["dev", "workstation", "omarchy", "azade-thinkpad"]
+fc-macbook-air = ["dev", "workstation", "macos", "fc-macbook-air"]
+FC-MacBook-Air = ["dev", "workstation", "macos", "fc-macbook-air"]

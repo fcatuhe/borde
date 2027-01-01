@@ -1,6 +1,6 @@
 # Host-specific configuration for azade-vps (activated via `-E azade-vps --save-env`).
 # Airial runtime packages (bubblewrap, passt, uidmap, brave-origin, xvfb, bw, agent-browser) and
-# setup:paseo-creds live in shared config.vps.toml.
+# setup:paseo-creds live in shared config.agent.toml.
 
 [bootstrap.ssh.authorized_keys.azade]
 mode = "ensure"

@@ -15,7 +15,7 @@ const activeEnvs = new Set(
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean),
 );
-const isVps = activeEnvs.has("vps") || activeEnvs.has("fc-vps") || activeEnvs.has("azade-vps");
+const isAgent = activeEnvs.has("agent") || activeEnvs.has("fc-vps") || activeEnvs.has("azade-vps");
 
 function hasCmd(name) {
   return spawnSync("sh", ["-c", 'command -v "$1" >/dev/null 2>&1', "--", name]).status === 0;
@@ -85,7 +85,7 @@ if (hasCmd("gh")) {
   });
 }
 
-if (isVps && hasCmd("bw")) {
+if (isAgent && hasCmd("bw")) {
   checks.push({
     label: "VPS Bitwarden credstore",
     done: existsSync(join(home, ".config", "credstore.encrypted", "bw-master.cred")),

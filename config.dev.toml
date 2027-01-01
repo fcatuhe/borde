@@ -1,0 +1,46 @@
+# Shared developer and agent CLI configuration across workstations and agent hosts.
+
+# Projects pin Ruby in .ruby-version, not in mise.toml.
+[settings]
+idiomatic_version_file_enable_tools = ["ruby"]
+
+# Agent CLIs and Paseo ship fixes daily, so take each release as soon as it is out.
+minimum_release_age_excludes = ["agy", "claude", "codex", "github:getpaseo/paseo", "npm:@getpaseo/cli", "pi"]
+
+# Prebuilt Ruby binaries instead of compiling from source.
+[settings.ruby]
+compile = false
+
+[env]
+AGY_CLI_DISABLE_AUTO_UPDATE = "true"
+PI_SKIP_VERSION_CHECK = "1"
+
+[tools]
+agy = "latest"
+claude = "latest"
+codex = "latest"
+gdu = "latest"
+gh = "latest"
+ruby = "latest"
+
+[bootstrap.repos]
+"~/repos/estive" = { url = "https://github.com/fcatuhe/estive.git" }
+
+# Merge shared defaults into host-managed JSON/TOML configs without clobbering host-local keys.
+# Note: Antigravity's Enable Telemetry toggle lives on the Google account (checked in manual-steps).
+[dotfiles]
+"~/.paseo/config.json/borde" = { source = "files/common/paseo-defaults.json", merge = true, permissions = "0600" }
+"~/.claude/settings.json/borde" = { source = "files/common/agent-cli/claude-settings.json", merge = true, permissions = "0600" }
+"~/.codex/config.toml/borde" = { source = "files/common/agent-cli/codex-config.toml", merge = true, permissions = "0600" }
+"~/.gemini/antigravity-cli/settings.json/borde" = { source = "files/common/agent-cli/agy-settings.json", merge = true, permissions = "0600" }
+
+[tasks."setup:estive"]
+description = "Link shared agent skills and Antigravity config from ~/repos/estive"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if [ -d "$HOME/repos/estive" ]; then
+  mise trust --quiet "$HOME/repos/estive"
+  mise -C "$HOME/repos/estive" dot apply -y ~/.agents/skills ~/.claude/skills ~/.gemini/config/skills.json
+fi
+'''
