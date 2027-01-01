@@ -4,6 +4,7 @@
 [tools]
 aws-cli = { version = "latest", symlink_bins = "true" }
 "github:openclaw/gogcli" = "latest"
+"npm:@earendil-works/pi-roam" = { version = "latest", allow_low_downloads = true }
 pi = "latest"
 uv = "latest"
 
@@ -24,6 +25,15 @@ keys = [
 user.name = "François Catuhe"
 user.email = "francois@hey.com"
 gpg.format = "ssh"
+
+[bootstrap.linux.systemd.units.pi-roam]
+description = "Pi Roam server"
+after = ["network-online.target"]
+wants = ["network-online.target"]
+exec_start = "%h/.local/share/mise/shims/pi-roam server --port 8799 --public-host fc-vps.airplane-catfish.ts.net:8799"
+restart = "always"
+restart_sec = "3"
+environment = { PATH = "%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin", SHELL = "/bin/bash" }
 
 [tasks."setup:git"]
 description = "Configure conditional SSH commit signing and temporary gh HTTPS credential helper on fc-vps"

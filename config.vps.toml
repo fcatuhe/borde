@@ -2,6 +2,7 @@
 
 [tools]
 btop = "latest"
+"npm:@bitwarden/cli" = "latest"
 "npm:agent-browser" = "latest"
 "npm:@getpaseo/cli" = "latest"
 
@@ -28,6 +29,7 @@ fingerprint = "6F71 F525 2828 41EE DAF8  51B4 2F59 B5F9 9B1B E0B4"
 
 [bootstrap.packages]
 "apt:brave-origin" = "latest"
+"apt:bubblewrap" = "latest"
 "apt:build-essential" = "latest"
 "apt:ca-certificates" = "latest"
 "apt:curl" = "latest"
@@ -41,9 +43,11 @@ fingerprint = "6F71 F525 2828 41EE DAF8  51B4 2F59 B5F9 9B1B E0B4"
 "apt:needrestart" = "latest"
 "apt:nodejs" = "latest"
 "apt:openbox" = "latest"
+"apt:passt" = "latest"
 "apt:rsync" = "latest"
 "apt:sysstat" = "latest"
 "apt:tailscale" = "latest"
+"apt:uidmap" = "latest"
 "apt:unattended-upgrades" = "latest"
 "apt:unzip" = "latest"
 "apt:x11vnc" = "latest"
@@ -389,6 +393,185 @@ if [ "$cur_hosts" != "$desired_hosts" ] || [ "$cur_listen" != "$desired_listen" 
     '.daemon = ((.daemon // {}) + {hostnames: $h, listen: $l})' "$cfg" > "$tmp"
   mv "$tmp" "$cfg"
   chmod 0600 "$cfg"
+fi
+'''
+
+[tasks."setup:paseo-creds"]
+description = "Configure Bitwarden EU server, systemd-creds credstore, and Paseo CREDENTIALS_DIRECTORY drop-in for all *.cred files"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+
+BW="$HOME/.local/share/mise/shims/bw"
+if [ -x "$BW" ] && [ "$("$BW" status 2>/dev/null | jq -r '.status // empty')" = "unauthenticated" ] && [ "$("$BW" config server 2>/dev/null || true)" != "https://vault.bitwarden.eu" ]; then
+  "$BW" config server https://vault.bitwarden.eu >/dev/null
+fi
+
+if [ ! -f /var/lib/systemd/credential.secret ]; then
+  sudo systemd-creds setup
+fi
+
+credstore="$HOME/.config/credstore.encrypted"
+install -d -m 0700 "$credstore"
+
+dropin_dir="$HOME/.config/systemd/user/dev.mise.paseo.service.d"
+legacy_dropin="$dropin_dir/bitwarden.conf"
+dropin_file="$dropin_dir/credentials.conf"
+
+desired=$(cat <<'EOF'
+# Managed by borde: decrypts ~/.config/credstore.encrypted/*.cred into RAM tmpfs ($CREDENTIALS_DIRECTORY/<name>); cleaned up by systemd on stop.
+[Service]
+RuntimeDirectory=paseo-creds
+RuntimeDirectoryMode=0700
+ExecStartPre=/bin/sh -c 'umask 077 && rm -f "%t/paseo-creds"/* && for f in "%h/.config/credstore.encrypted"/*.cred; do [ -f "$f" ] || continue; n=$(basename "$f" .cred); systemd-creds decrypt --user --name="$n" "$f" "%t/paseo-creds/$n"; done'
+Environment="CREDENTIALS_DIRECTORY=%t/paseo-creds"
+EOF
+)
+
+install -d -m 0755 "$dropin_dir"
+changed=0
+if [ -f "$legacy_dropin" ]; then
+  rm -f "$legacy_dropin"
+  changed=1
+fi
+current=$(cat "$dropin_file" 2>/dev/null || true)
+if [ "$current" != "$desired" ]; then
+  printf '%s\n' "$desired" > "$dropin_file"
+  changed=1
+fi
+if [ "$changed" = 1 ]; then
+  systemctl --user daemon-reload
+fi
+'''
+
+[tasks."cred:set"]
+description = "Encrypt a secret into ~/.config/credstore.encrypted/<name>.cred (and refresh RAM tmpfs copy)"
+usage = '''
+arg "<name>" help="Credential name (e.g. slack-mcp-client-secret, bw-master)"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+
+name="${usage_name:-${1:-}}"
+if [ -z "$name" ] || ! printf '%s' "$name" | grep -Eq '^[A-Za-z0-9._-]+$'; then
+  echo "Usage: mise run cred:set <name>  (allowed: letters, digits, ., _, -)" >&2
+  exit 1
+fi
+
+credstore="$HOME/.config/credstore.encrypted"
+install -d -m 0700 "$credstore"
+cred_file="$credstore/${name}.cred"
+
+if [ -t 0 ]; then
+  read -rsp "Secret value for ${name}: " secret
+  echo >&2
+else
+  secret=$(cat)
+fi
+
+if [ -z "$secret" ]; then
+  echo "Refusing to store an empty secret." >&2
+  exit 1
+fi
+
+umask 077
+tmp_cred=$(mktemp "${cred_file}.tmp.XXXXXX")
+trap 'rm -f "$tmp_cred"' EXIT
+printf '%s' "$secret" | systemd-creds encrypt --user --name="$name" - "$tmp_cred"
+chmod 0600 "$tmp_cred"
+mv -f "$tmp_cred" "$cred_file"
+trap - EXIT
+
+runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/paseo-creds"
+install -d -m 0700 "$runtime_dir"
+tmp_dec=$(mktemp "${runtime_dir}/.${name}.tmp.XXXXXX")
+trap 'rm -f "$tmp_dec"' EXIT
+systemd-creds decrypt --user --name="$name" "$cred_file" "$tmp_dec"
+chmod 0600 "$tmp_dec"
+mv -f "$tmp_dec" "${runtime_dir}/${name}"
+trap - EXIT
+
+echo "Encrypted: ${cred_file}"
+echo "Live RAM path: ${runtime_dir}/${name}"
+'''
+
+[tasks."cred:list"]
+description = "List systemd-creds credentials stored for Paseo"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+credstore="$HOME/.config/credstore.encrypted"
+runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/paseo-creds"
+found=0
+for f in "$credstore"/*.cred; do
+  [ -f "$f" ] || continue
+  found=1
+  n=$(basename "$f" .cred)
+  if [ -f "${runtime_dir}/${n}" ]; then
+    printf '%-32s  live (%s)\n' "$n" "${runtime_dir}/${n}"
+  else
+    printf '%-32s  encrypted only (restart dev.mise.paseo to decrypt)\n' "$n"
+  fi
+done
+if [ "$found" -eq 0 ]; then
+  echo "No credentials in ${credstore}"
+fi
+'''
+
+[tasks."setup:airial-systemd"]
+description = "Configure user airials.slice cgroup envelope and Paseo MemoryLow protection"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+
+unit_dir="$HOME/.config/systemd/user"
+dropin_dir="$unit_dir/dev.mise.paseo.service.d"
+install -d -m 0755 "$unit_dir" "$dropin_dir"
+
+ram_mib=$(awk '/^MemTotal:/ { printf "%d", $2 / 1024 }' /proc/meminfo)
+# Cap combined Airial workloads at 75% of host RAM (min 2 GiB) so the host & Paseo stay responsive.
+high_mib=$(( ram_mib * 70 / 100 ))
+max_mib=$(( ram_mib * 80 / 100 ))
+[ "$high_mib" -lt 1536 ] && high_mib=1536
+[ "$max_mib" -lt 2048 ] && max_mib=2048
+
+slice_file="$unit_dir/airials.slice"
+desired_slice=$(cat <<EOF
+# Managed by borde: global cgroup envelope for Estive Airial isolation domains.
+[Unit]
+Description=Estive Airial sandboxed workloads
+
+[Slice]
+MemoryAccounting=yes
+CPUAccounting=yes
+TasksAccounting=yes
+MemoryHigh=${high_mib}M
+MemoryMax=${max_mib}M
+TasksMax=4096
+EOF
+)
+
+oom_file="$dropin_dir/airial-memory.conf"
+desired_oom=$(cat <<'EOF'
+# Managed by borde: protect Paseo daemon under memory pressure from sandboxed workloads.
+[Service]
+MemoryAccounting=yes
+MemoryLow=512M
+EOF
+)
+
+changed=0
+if [ "$(cat "$slice_file" 2>/dev/null || true)" != "$desired_slice" ]; then
+  printf '%s\n' "$desired_slice" > "$slice_file"
+  changed=1
+fi
+if [ "$(cat "$oom_file" 2>/dev/null || true)" != "$desired_oom" ]; then
+  printf '%s\n' "$desired_oom" > "$oom_file"
+  changed=1
+fi
+if [ "$changed" = 1 ]; then
+  systemctl --user daemon-reload
 fi
 '''
 

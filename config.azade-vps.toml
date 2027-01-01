@@ -1,13 +1,6 @@
 # Host-specific configuration for azade-vps (activated via `-E azade-vps --save-env`).
-
-[tools]
-"npm:@bitwarden/cli" = "latest"
-
-# Airial sandbox runtime (bubblewrap + rootless pasta loopback + subuid/subgid).
-[bootstrap.packages]
-"apt:bubblewrap" = "latest"
-"apt:passt" = "latest"
-"apt:uidmap" = "latest"
+# Airial runtime packages (bubblewrap, passt, uidmap, brave-origin, xvfb, bw, agent-browser) and
+# setup:paseo-creds live in shared config.vps.toml.
 
 [bootstrap.ssh.authorized_keys.azade]
 mode = "ensure"
@@ -23,44 +16,3 @@ user.email = "azade@hey.com"
 gpg.format = "ssh"
 user.signingkey = "key::ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMqARSAhQY7JKLIkm29eJZuAuLU+eVKAlOE8qmLQMHCa"
 commit.gpgsign = true
-
-[tasks."setup:bitwarden-creds"]
-description = "Configure Bitwarden EU server, systemd-creds credstore, and Paseo LoadCredentialEncrypted drop-in"
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-
-BW="$HOME/.local/share/mise/shims/bw"
-if [ -x "$BW" ] && [ "$("$BW" status 2>/dev/null | jq -r '.status // empty')" = "unauthenticated" ] && [ "$("$BW" config server 2>/dev/null || true)" != "https://vault.bitwarden.eu" ]; then
-  "$BW" config server https://vault.bitwarden.eu >/dev/null
-fi
-
-if [ ! -f /var/lib/systemd/credential.secret ]; then
-  sudo systemd-creds setup
-fi
-
-credstore="$HOME/.config/credstore.encrypted"
-install -d -m 0700 "$credstore"
-
-cred_file="$credstore/bw-master.cred"
-dropin_dir="$HOME/.config/systemd/user/dev.mise.paseo.service.d"
-dropin_file="$dropin_dir/bitwarden.conf"
-
-if [ -f "$cred_file" ]; then
-  desired=$(cat <<'EOF'
-# Managed by borde: decrypts bw-master into RAM tmpfs ($CREDENTIALS_DIRECTORY/bw-master); cleaned up by systemd on stop.
-[Service]
-RuntimeDirectory=paseo-creds
-RuntimeDirectoryMode=0700
-ExecStartPre=/bin/sh -c 'umask 077 && systemd-creds decrypt --user --name=bw-master "%h/.config/credstore.encrypted/bw-master.cred" "%t/paseo-creds/bw-master"'
-Environment="CREDENTIALS_DIRECTORY=%t/paseo-creds"
-EOF
-)
-  install -d -m 0755 "$dropin_dir"
-  current=$(cat "$dropin_file" 2>/dev/null || true)
-  if [ "$current" != "$desired" ]; then
-    printf '%s\n' "$desired" > "$dropin_file"
-    systemctl --user daemon-reload
-  fi
-fi
-'''

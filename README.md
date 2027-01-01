@@ -59,11 +59,10 @@ mise run manual-steps --all  # full host checklist
 
 - **Zero plaintext secrets in git, zero `~/.paseo/env`.**
 - **Workstations:** Bitwarden Desktop + Bitwarden SSH agent (`~/.bitwarden-ssh-agent.sock` on Linux, sandboxed container socket on macOS) + `fnox.toml` for local config templates.
-- **VPSes (Bitwarden + Airial):** Bitwarden CLI (`bw` on EU server) + `systemd-creds --user` encrypted master credential (`~/.config/credstore.encrypted/bw-master.cred`) mounted into Paseo via `LoadCredentialEncrypted=bw-master` (`$CREDENTIALS_DIRECTORY/bw-master` in non-swappable RAM). `estive` unlocks `bw` with `bw unlock --raw --passwordfile` and injects SSH keys, HTTPS/GitHub tokens, env vars, and Telegram bot tokens directly from Bitwarden.
+- **VPSes (`systemd-creds` + Bitwarden/Airial):** All host-level Paseo secrets live encrypted via `systemd-creds --user` in `~/.config/credstore.encrypted/<name>.cred` and are decrypted on `dev.mise.paseo` startup into RAM tmpfs (`$CREDENTIALS_DIRECTORY/<name>`, i.e. `/run/user/<uid>/paseo-creds/<name>`). Use `mise run cred:set <name>` to add/update a credential (`bw-master`, `slack-mcp-client-secret`, etc.) and `mise run cred:list` to inspect.
 - **One-time Bitwarden credstore setup on a VPS:**
   ```bash
   bw login
-  systemd-creds encrypt --user --name=bw-master - ~/.config/credstore.encrypted/bw-master.cred
-  mise bootstrap --only task
+  mise run cred:set bw-master
   systemctl --user restart dev.mise.paseo
   ```

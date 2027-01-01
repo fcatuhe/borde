@@ -89,8 +89,7 @@ if (isVps && hasCmd("bw")) {
   checks.push({
     label: "VPS Bitwarden credstore",
     done: existsSync(join(home, ".config", "credstore.encrypted", "bw-master.cred")),
-    action:
-      "bw login && systemd-creds encrypt --user --name=bw-master - ~/.config/credstore.encrypted/bw-master.cred && mise bootstrap --only task && systemctl --user restart dev.mise.paseo",
+    action: "bw login && mise run cred:set bw-master && systemctl --user restart dev.mise.paseo",
   });
 }
 
