@@ -1,4 +1,4 @@
-# Shared role configuration for Debian 13 (trixie) arm64 agent VPSes (Hetzner CAX11-CAX41).
+# Shared role configuration for headless Debian 13 arm64 agent hosts (Hetzner CAX11-CAX41).
 
 [tools]
 btop = "latest"
@@ -25,53 +25,25 @@ suites = "nodistro"
 key = "https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key"
 fingerprint = "6F71 F525 2828 41EE DAF8  51B4 2F59 B5F9 9B1B E0B4"
 
-# --- Base OS packages ---
+# --- Agent runtime packages ---
 
 [bootstrap.packages]
 "apt:brave-origin" = "latest"
 "apt:bubblewrap" = "latest"
 "apt:build-essential" = "latest"
-"apt:ca-certificates" = "latest"
-"apt:curl" = "latest"
-"apt:git" = "latest"
-"apt:gnupg" = "latest"
-"apt:jq" = "latest"
 "apt:libffi-dev" = "latest"
 "apt:libreadline-dev" = "latest"
 "apt:libssl-dev" = "latest"
 "apt:libyaml-dev" = "latest"
-"apt:needrestart" = "latest"
 "apt:nodejs" = "latest"
 "apt:openbox" = "latest"
 "apt:passt" = "latest"
-"apt:rsync" = "latest"
-"apt:sysstat" = "latest"
 "apt:tailscale" = "latest"
 "apt:uidmap" = "latest"
-"apt:unattended-upgrades" = "latest"
-"apt:unzip" = "latest"
 "apt:x11vnc" = "latest"
 "apt:xauth" = "latest"
 "apt:xvfb" = "latest"
 "apt:zlib1g-dev" = "latest"
-"apt:zram-tools" = "latest"
-"apt:zstd" = "latest"
-
-# --- System directories & files ---
-
-[bootstrap.directories."/etc/systemd/system/apt-daily.timer.d"]
-[bootstrap.directories."/etc/systemd/system/apt-daily-upgrade.timer.d"]
-[bootstrap.directories."/etc/systemd/system/sysstat-collect.timer.d"]
-[bootstrap.directories."/etc/systemd/journald.conf.d"]
-[bootstrap.directories."/etc/cloud/cloud.cfg.d"]
-[bootstrap.directories."/etc/ssh/sshd_config.d"]
-
-# Keep the configured hostname across Hetzner cloud-init reboots.
-[bootstrap.files."/etc/cloud/cloud.cfg.d/99-hostname.cfg"]
-content = """
-preserve_hostname: true
-manage_etc_hosts: false
-"""
 
 # Remove legacy / duplicate apt sources & keyrings before packages run so Signed-By never conflicts.
 [bootstrap.files."/etc/apt/sources.list.d/mise.sources"]
@@ -90,21 +62,6 @@ phase = "pre-packages"
 state = "absent"
 phase = "pre-packages"
 
-[bootstrap.files."/etc/apt/apt.conf.d/51unattended-upgrades-origins"]
-state = "absent"
-
-[bootstrap.files."/etc/systemd/system/apt-daily-upgrade.timer.d/time.conf"]
-state = "absent"
-
-[bootstrap.files."/etc/systemd/journald.conf.d/99-vps-bootstrap.conf"]
-state = "absent"
-
-[bootstrap.files."/etc/apt/apt.conf.d/20auto-upgrades"]
-content = """
-APT::Periodic::Update-Package-Lists "1";
-APT::Periodic::Unattended-Upgrade "1";
-"""
-
 # Upgrade Tailscale & NodeSource with Debian, remove unused kernels/deps, and reboot in the 03:30 window.
 [bootstrap.files."/etc/apt/apt.conf.d/51unattended-upgrades-local"]
 content = """
@@ -119,130 +76,11 @@ Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
 Unattended-Upgrade::Remove-Unused-Dependencies "true";
 """
 
-# 03:00 Paris (+5m): refresh apt package lists before upgrades.
-[bootstrap.files."/etc/systemd/system/apt-daily.timer.d/override.conf"]
-content = """
-[Timer]
-OnCalendar=
-OnCalendar=*-*-* 03:00:00 Europe/Paris
-RandomizedDelaySec=5m
-"""
-notify = ["apt-daily.timer"]
-
-# 03:30 Paris (+5m): run unattended-upgrades (and reboot if needed) before 04:00 mise-upgrade.
-[bootstrap.files."/etc/systemd/system/apt-daily-upgrade.timer.d/override.conf"]
-content = """
-[Timer]
-OnCalendar=
-OnCalendar=*-*-* 03:30:00 Europe/Paris
-RandomizedDelaySec=5m
-"""
-notify = ["apt-daily-upgrade.timer"]
-
-# Tuning for zram-only swap on Linux 6.12+: prefer compressed RAM over evicting page cache, no readahead.
-[bootstrap.files."/etc/sysctl.d/99-zram.conf"]
-content = """
-vm.swappiness = 150
-vm.page-cluster = 0
-"""
-notify = ["systemd-sysctl"]
-
-# Configure zram swap as min(100% RAM, 8 GiB).
-[bootstrap.files."/etc/default/zramswap"]
-template = true
-content = '''
-# Managed by borde: min(100% RAM, 8 GiB)
-ALGO=zstd
-{% set ram_mib = exec(command="awk '/^MemTotal:/ { printf \"%d\", $2 / 1024 }' /proc/meminfo") | int -%}
-{% if ram_mib <= 8192 %}PERCENT=100{% else %}SIZE=8192{% endif %}
-'''
-notify = ["zramswap"]
-
-# Uniform journal cap across CAX11 (40G) through CAX41 (320G).
-[bootstrap.files."/etc/systemd/journald.conf.d/99-borde.conf"]
-content = """
-[Journal]
-SystemMaxUse=256M
-MaxRetentionSec=1month
-"""
-notify = ["systemd-journald"]
-
-# Restrict SSH login to the current admin user.
-[bootstrap.files."/etc/ssh/sshd_config.d/10-allow-users.conf"]
-template = true
-content = "AllowUsers {{ env.USER }}\n"
-mode = "0644"
-notify = ["ssh"]
-
-# Keeps 28 days of system activity (read with `sar`) to size servers from actual RAM/CPU/stall history.
-[bootstrap.files."/etc/sysstat/sysstat"]
-content = """
-HISTORY=28
-COMPRESSAFTER=10
-SADC_OPTIONS="-S DISK"
-SA_DIR=/var/log/sysstat
-ZIP="xz"
-DELAY_RANGE=0
-UMASK=0022
-"""
-
-# Sample every minute instead of every 10 so short peaks show cleanly.
-[bootstrap.files."/etc/systemd/system/sysstat-collect.timer.d/every-minute.conf"]
-content = """
-[Timer]
-OnCalendar=
-OnCalendar=*:*:00
-AccuracySec=1s
-"""
-notify = ["sysstat-collect.timer"]
-
-# --- System services ---
-
-[bootstrap.services.sysstat]
-enabled = true
-
-[bootstrap.services."sysstat-collect.timer"]
-on_change = "restart"
-
-[bootstrap.services."apt-daily.timer"]
-on_change = "restart"
-
-[bootstrap.services."apt-daily-upgrade.timer"]
-on_change = "restart"
-
-[bootstrap.services.zramswap]
-enabled = true
-on_change = "restart"
-
-[bootstrap.services."systemd-sysctl"]
-state = "running"
-enabled = false
-on_change = "restart"
-
-[bootstrap.services."systemd-journald"]
-state = "running"
-enabled = false
-on_change = "restart"
-
-[bootstrap.services.ssh]
-on_change = "reload"
-restart_when = { run = "sudo sshd -t", timeout = "10s", on_timeout = "fail" }
-
-# Mask tmp.mount so /tmp uses the root filesystem instead of tmpfs.
-[bootstrap.services."tmp.mount"]
-state = "stopped"
-enabled = false
-masked = true
-
-# Ensure ~/.local/bin precedes mise bash activation in ~/.bashrc, and configure attached-CDP agent-browser.
+# Configure attached-CDP agent-browser and Openbox for virtual display :99.
 [dotfiles]
-"~/.bashrc/local-bin" = { line = 'export PATH="$HOME/.local/bin:$PATH"', position = "prepend" }
 "~/.agent-browser/config.json" = { source = "files/common/.agent-browser/config.json" }
 "~/.agent-browser/keeper.html" = { source = "files/common/.agent-browser/keeper.html" }
-"~/.config/openbox/rc.xml" = { source = "files/vps/.config/openbox/rc.xml" }
-
-[bootstrap.mise_shell_activate]
-bashrc = true
+"~/.config/openbox/rc.xml" = { source = "files/agent/.config/openbox/rc.xml" }
 
 # --- User systemd units (managed under ~/.config/systemd/user/dev.mise.*) ---
 
@@ -298,7 +136,7 @@ randomized_delay_sec = "5m"
 persistent = true
 unit = "mise-upgrade"
 
-# --- VPS setup tasks ---
+# --- Agent host setup tasks ---
 
 [tasks."setup:brave-origin-vps"]
 description = "Seed shared Brave Origin quiet/RAM/free-tier preferences into Brave-Origin-Vps on first setup"

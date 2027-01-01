@@ -1,0 +1,50 @@
+# Stalwart mail server + Pocket ID (OIDC SSO) + Bulwark Webmail (JMAP).
+#
+# HTTP endpoints sit behind Caddy on the external `web` network.
+# Stalwart publishes raw mail ports directly on the host and uses ACME DNS-01 for mail TLS.
+services:
+  stalwart:
+    image: stalwartlabs/stalwart:v1.4.0-alpine
+    container_name: stalwart
+    restart: unless-stopped
+    init: true
+    ports:
+      - "25:25"
+      - "465:465"
+      - "587:587"
+      - "993:993"
+      - "4190:4190"
+    volumes:
+      - ./stalwart-data:/opt/stalwart
+    networks: [web]
+
+  pocket-id:
+    image: ghcr.io/pocket-id/pocket-id:v3
+    container_name: pocket-id
+    restart: unless-stopped
+    env_file:
+      - .env.pocket-id
+    volumes:
+      - ./pocket-id-data:/app/data
+      - ./pocket-id-cache:/app/cache
+    networks: [web]
+    healthcheck:
+      test: ["CMD", "/app/pocket-id", "healthcheck"]
+      interval: 1m30s
+      timeout: 5s
+      retries: 2
+      start_period: 10s
+
+  bulwark:
+    image: ghcr.io/bulwarkmail/webmail:1.26.4
+    container_name: bulwark
+    restart: unless-stopped
+    env_file:
+      - .env.bulwark
+    volumes:
+      - ./bulwark-data:/app/data
+    networks: [web]
+
+networks:
+  web:
+    external: true

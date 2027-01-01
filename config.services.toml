@@ -1,0 +1,92 @@
+# Shared role configuration for public Docker service servers (crooz, later patoumatic).
+
+# Remove legacy vps-ansible Docker sources before mise writes mise-docker.sources so Signed-By never conflicts.
+[bootstrap.files."/etc/apt/sources.list.d/docker.sources"]
+state = "absent"
+phase = "pre-packages"
+
+[bootstrap.files."/etc/apt/sources.list.d/docker.list"]
+state = "absent"
+phase = "pre-packages"
+
+[bootstrap.files."/etc/apt/keyrings/docker.asc"]
+state = "absent"
+phase = "pre-packages"
+
+[bootstrap.apt.sources.docker]
+uris = "https://download.docker.com/linux/debian"
+components = "stable"
+key = "https://download.docker.com/linux/debian/gpg"
+fingerprint = "9DC8 5822 9FC7 DD38 854A  E2D8 8D81 803C 0EBF CD88"
+
+[bootstrap.packages]
+"apt:containerd.io" = "latest"
+"apt:docker-buildx-plugin" = "latest"
+"apt:docker-ce" = "latest"
+"apt:docker-ce-cli" = "latest"
+"apt:docker-compose-plugin" = "latest"
+"apt:fail2ban" = "latest"
+"apt:ufw" = "latest"
+
+[bootstrap.directories."/etc/docker"]
+
+[bootstrap.files."/etc/docker/daemon.json"]
+content = """
+{
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "10m",
+    "max-file": "3"
+  },
+  "live-restore": true
+}
+"""
+mode = "0644"
+notify = ["docker"]
+
+[bootstrap.files."/etc/ssh/sshd_config.d/20-services-hardening.conf"]
+content = """
+PasswordAuthentication no
+PermitRootLogin no
+PermitEmptyPasswords no
+KbdInteractiveAuthentication no
+GSSAPIAuthentication no
+X11Forwarding no
+UseDNS no
+"""
+mode = "0644"
+notify = ["ssh"]
+
+[bootstrap.services.docker]
+enabled = true
+on_change = "reload"
+restart_when = { run = "sudo dockerd --validate --config-file /etc/docker/daemon.json", timeout = "10s", on_timeout = "fail" }
+
+[bootstrap.services.fail2ban]
+enabled = true
+
+[tasks."setup:docker-user"]
+description = "Ensure the current admin user belongs to the docker group"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if getent group docker >/dev/null 2>&1 && ! id -nG "$USER" | grep -qw docker; then
+  sudo usermod -aG docker "$USER"
+fi
+'''
+
+[tasks."setup:ufw"]
+description = "Configure ufw defaults, SSH rate limit, web ports, and any host-specific UFW_ALLOW_TCP_PORTS"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+sudo ufw default deny incoming >/dev/null
+sudo ufw default allow outgoing >/dev/null
+sudo ufw limit 22/tcp >/dev/null
+sudo ufw allow 80/tcp >/dev/null
+sudo ufw allow 443/tcp >/dev/null
+for port in ${UFW_ALLOW_TCP_PORTS:-}; do
+  sudo ufw allow "${port}/tcp" >/dev/null
+done
+sudo ufw --force enable >/dev/null
+'''
