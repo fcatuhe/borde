@@ -76,11 +76,9 @@ mail.crooz.club {
 }
 
 # Stalwart HTTP endpoint (JMAP, CalDAV, CardDAV, autoconfig, WebAdmin).
-# Keep disabled until initial setup finishes via SSH tunnel to 127.0.0.1:8080,
-# Stalwart sets clientIpSource=xForwardedFor with forwardedHops=1, and the web
-# subnet is allow-listed against auto-ban. DNS for mx.crooz.club must be DNS-only.
-# mx.crooz.club {
-# 	reverse_proxy stalwart:8080 {
-# 		header_up X-Forwarded-For {client_ip}
-# 	}
-# }
+# DNS for mx.crooz.club must stay DNS-only (not Cloudflare-proxied).
+mx.crooz.club {
+	reverse_proxy stalwart:8080 {
+		header_up X-Forwarded-For {client_ip}
+	}
+}

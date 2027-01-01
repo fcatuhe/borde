@@ -9,6 +9,8 @@ services:
     container_name: stalwart
     restart: unless-stopped
     init: true
+    environment:
+      - STALWART_PUBLIC_URL=https://mx.crooz.club
     ports:
       - "25:25"
       - "465:465"
