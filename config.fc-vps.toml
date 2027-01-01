@@ -8,6 +8,11 @@ aws-cli = { version = "latest", symlink_bins = "true" }
 pi = "latest"
 uv = "latest"
 
+[tools."github:henrygd/beszel"]
+version = "latest"
+asset_pattern = "beszel_linux_arm64.tar.gz"
+additional_asset_patterns = ["beszel-agent_linux_arm64.tar.gz"]
+
 # The gog file keyring needs an empty password set to work without a TTY.
 [env]
 GOG_KEYRING_PASSWORD = ""
@@ -34,6 +39,24 @@ exec_start = "%h/.local/share/mise/shims/pi-roam server --port 8799 --public-hos
 restart = "always"
 restart_sec = "3"
 environment = { PATH = "%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin", SHELL = "/bin/bash" }
+
+[bootstrap.linux.systemd.units.beszel]
+description = "Beszel monitoring hub"
+after = ["network-online.target"]
+wants = ["network-online.target"]
+exec_start = "/bin/sh -c 'ip=$$(tailscale ip -4 | head -n1); [ -n \"$$ip\" ] || exit 1; exec %h/.local/share/mise/shims/beszel serve --http \"$$ip:8090\" --dir %h/.local/share/beszel'"
+restart = "always"
+restart_sec = "3"
+environment = { PATH = "%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin" }
+
+[bootstrap.linux.systemd.units.beszel-agent]
+description = "Beszel monitoring agent (local)"
+after = ["network-online.target"]
+wants = ["network-online.target"]
+exec_start = "%h/.local/share/mise/shims/beszel-agent"
+restart = "always"
+restart_sec = "5"
+environment = { PATH = "%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin", LISTEN = "127.0.0.1:45876", KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEnjPR9AAVvf/p4rhvrs0AsuiatI+MY2l3WbiPcuzAyd" }
 
 [tasks."setup:git"]
 description = "Configure conditional SSH commit signing and temporary gh HTTPS credential helper on fc-vps"

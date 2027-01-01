@@ -79,6 +79,82 @@ fi
 # Beszel Hub on fc-vps (IPv4 and IPv6) allowed to reach beszel-agent on 45876/tcp.
 BESZEL_HUB_IPS = "167.235.194.164 2a01:4f8:c016:251a::1"
 
+[tools."github:henrygd/beszel"]
+version = "latest"
+asset_pattern = "beszel-agent_linux_arm64.tar.gz"
+
+[bootstrap.files."/etc/systemd/system/beszel-agent.service"]
+template = true
+content = """
+[Unit]
+Description=Beszel monitoring agent
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ env.USER }}
+SupplementaryGroups=docker
+Environment="PATH={{ env.HOME }}/.local/share/mise/shims:{{ env.HOME }}/.local/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="LISTEN=45876"
+Environment="KEY=ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEnjPR9AAVvf/p4rhvrs0AsuiatI+MY2l3WbiPcuzAyd"
+ExecStart={{ env.HOME }}/.local/share/mise/shims/beszel-agent
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
+"""
+mode = "0644"
+notify = ["beszel-agent"]
+
+[bootstrap.services.beszel-agent]
+enabled = true
+on_change = "restart"
+
+[bootstrap.files."/etc/systemd/system/reboot-required-check.service"]
+content = """
+[Unit]
+Description=Fail when a kernel or core package upgrade requires a reboot
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'test ! -f /var/run/reboot-required && ! needrestart -b 2>/dev/null | grep -qE "^NEEDRESTART-KSTA: [23]$"'
+"""
+mode = "0644"
+
+[bootstrap.files."/etc/systemd/system/reboot-required-check.timer"]
+content = """
+[Unit]
+Description=Check daily for pending kernel or package reboots
+
+[Timer]
+OnCalendar=*-*-* 04:00:00 Europe/Paris
+RandomizedDelaySec=5m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+"""
+mode = "0644"
+notify = ["reboot-required-check.timer"]
+
+[bootstrap.services."reboot-required-check.timer"]
+enabled = true
+on_change = "restart"
+
+[tasks."setup:beszel-agent"]
+description = "Ensure beszel-agent is running after mise installs the binary on first bootstrap"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if ! systemctl is-active --quiet beszel-agent; then
+  sudo systemctl reset-failed beszel-agent 2>/dev/null || true
+  sudo systemctl start beszel-agent
+fi
+'''
+
 [tasks."setup:ufw"]
 description = "Configure ufw defaults, SSH rate limit, web ports, BESZEL_HUB_IPS on 45876/tcp, and any host-specific UFW_ALLOW_TCP_PORTS"
 run = '''
