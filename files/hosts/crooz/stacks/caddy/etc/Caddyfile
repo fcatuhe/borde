@@ -79,6 +79,8 @@ mail.crooz.club {
 # DNS for mx.crooz.club must stay DNS-only (not Cloudflare-proxied).
 mx.crooz.club {
 	reverse_proxy stalwart:8080 {
-		header_up X-Forwarded-For {client_ip}
+		transport http {
+			proxy_protocol v1
+		}
 	}
 }
