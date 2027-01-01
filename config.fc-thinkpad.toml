@@ -11,6 +11,21 @@ herdr = "latest"
 scaleway = "latest"
 stripe = "latest"
 
+# Override Omarchy's stable Paseo install with Nightly Electron + experimental GPUI native client.
+[tools."github:getpaseo/paseo"]
+version = "latest"
+prerelease = true
+version_regex = '-nightly\.'
+asset_pattern = "Paseo-*-x64.tar.gz"
+additional_asset_patterns = ["Paseo-GPUI-NATIVE-EXPERIMENTAL-Linux-x64-*.tar.gz"]
+strip_components = 1
+bin_path = "resources/bin"
+postinstall = '''
+ln -sf "$MISE_TOOL_INSTALL_PATH/paseo-gpui-linux-x64/bin/paseo-gpui" "$MISE_TOOL_INSTALL_PATH/resources/bin/paseo-gpui"
+mkdir -p "$HOME/.local/share"
+cp -a "$MISE_TOOL_INSTALL_PATH/paseo-gpui-linux-x64/share/." "$HOME/.local/share/"
+'''
+
 [bootstrap.packages]
 "pacman:fwupd" = "latest"
 "aur:sunsetr-bin" = "latest"
