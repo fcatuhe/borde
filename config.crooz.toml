@@ -76,7 +76,7 @@ sudo install -d -o 1001 -g 1001 -m 0750 \
 if command -v docker >/dev/null 2>&1; then
   # Create dual-stack IPv6 network so Caddy and Stalwart see real IPv6 client addresses.
   sudo docker network inspect web >/dev/null 2>&1 || sudo docker network create --ipv6 web
-  if sudo docker ps --format '{{.Names}}' | grep -qx caddy; then
+  if sudo docker ps --filter 'name=^/caddy$' --filter 'status=running' -q | grep -q .; then
     sudo docker exec caddy caddy validate --config /etc/caddy/Caddyfile >/dev/null
     sudo docker exec caddy caddy reload --config /etc/caddy/Caddyfile
   fi
