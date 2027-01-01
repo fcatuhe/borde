@@ -11,6 +11,16 @@ content = "AllowUsers debian\n"
 mode = "0644"
 notify = ["ssh"]
 
+# crooz has no LUKS unlock prompt, so reboot right after the 03:30 Paris upgrade run when needed.
+[bootstrap.files."/etc/apt/apt.conf.d/51unattended-upgrades-local"]
+content = """
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
+Unattended-Upgrade::Automatic-Reboot-Time "now";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+"""
+
 # Authoritative authorized_keys so removing a deploy key revokes SSH access on the next bootstrap.
 [bootstrap.ssh.authorized_keys.debian]
 mode = "exact"
