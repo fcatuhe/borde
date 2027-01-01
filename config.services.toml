@@ -75,8 +75,12 @@ if getent group docker >/dev/null 2>&1 && ! id -nG "$USER" | grep -qw docker; th
 fi
 '''
 
+[env]
+# Beszel Hub on fc-vps (IPv4 and IPv6) allowed to reach beszel-agent on 45876/tcp.
+BESZEL_HUB_IPS = "167.235.194.164 2a01:4f8:c016:251a::1"
+
 [tasks."setup:ufw"]
-description = "Configure ufw defaults, SSH rate limit, web ports, and any host-specific UFW_ALLOW_TCP_PORTS"
+description = "Configure ufw defaults, SSH rate limit, web ports, BESZEL_HUB_IPS on 45876/tcp, and any host-specific UFW_ALLOW_TCP_PORTS"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
@@ -87,6 +91,9 @@ sudo ufw allow 80/tcp >/dev/null
 sudo ufw allow 443/tcp >/dev/null
 for port in ${UFW_ALLOW_TCP_PORTS:-}; do
   sudo ufw allow "${port}/tcp" >/dev/null
+done
+for ip in ${BESZEL_HUB_IPS:-}; do
+  sudo ufw allow from "${ip}" to any port 45876 proto tcp comment 'beszel hub fc-vps' >/dev/null
 done
 sudo ufw --force enable >/dev/null
 '''
