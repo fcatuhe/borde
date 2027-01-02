@@ -52,6 +52,13 @@ services:
     image: ghcr.io/fcatuhe/stalwart-mcp:latest
     container_name: stalwart-mcp
     restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64m
+    pids_limit: 64
     environment:
       - STALWART_URL=https://mx.crooz.club
       - MCP_PUBLIC_URL=https://mx.crooz.club

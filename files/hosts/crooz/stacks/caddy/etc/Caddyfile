@@ -78,7 +78,7 @@ mail.crooz.club {
 # Stalwart HTTP endpoint (JMAP, CalDAV, CardDAV, autoconfig, WebAdmin) + MCP sidecar.
 # DNS for mx.crooz.club must stay DNS-only (not Cloudflare-proxied).
 mx.crooz.club {
-	@mcp path /mcp /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/*
+	@mcp path /mcp /.well-known/oauth-protected-resource/mcp
 	handle @mcp {
 		reverse_proxy stalwart-mcp:8787 {
 			header_up X-Forwarded-For {client_ip}
