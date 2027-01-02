@@ -74,7 +74,8 @@ sudo install -d -o root -g root -m 0755 \
 # Match each non-root container UID: Stalwart (2000), Pocket ID v3 (65532), Bulwark (1001).
 sudo install -d -o 2000 -g 2000 -m 0750 \
   /opt/stacks/mail/stalwart-etc \
-  /opt/stacks/mail/stalwart-data
+  /opt/stacks/mail/stalwart-data \
+  /opt/stacks/mail/stalwart-data/logs
 
 sudo install -d -o 65532 -g 65532 -m 0750 \
   /opt/stacks/mail/pocket-id-data \
