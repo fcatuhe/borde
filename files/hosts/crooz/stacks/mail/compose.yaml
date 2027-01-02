@@ -48,6 +48,20 @@ services:
       - ./bulwark-data:/app/data
     networks: [web]
 
+  stalwart-mcp:
+    image: ghcr.io/fcatuhe/stalwart-mcp:latest
+    container_name: stalwart-mcp
+    restart: unless-stopped
+    environment:
+      - STALWART_URL=https://mx.crooz.club
+      - STALWART_INTERNAL_URL=http://stalwart:8080
+      - MCP_PUBLIC_URL=https://mx.crooz.club
+      - MCP_AUTH_SERVER=https://auth.crooz.club
+      - MCP_AUTH_SCOPES=openid email offline_access
+      - MCP_RESOURCE_NAME=Crooz Mail
+      - WEBMAIL_URL=https://mail.crooz.club
+    networks: [web]
+
 networks:
   web:
     external: true
